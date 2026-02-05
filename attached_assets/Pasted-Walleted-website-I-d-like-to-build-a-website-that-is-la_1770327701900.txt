@@ -1,0 +1,49 @@
+Walleted website 
+
+
+
+I’d like to build a website that is landing page for Walleted ATL. Like the Hero page to show a button for people click to Register for the series. Since it is a series that will be 6 months each month will be a new cohort with a 12 seat max. The Walleted workshop schedule is available so the highlighted number will be the date that will be made available for people to choose which month they’d like to register for. When the seats are filled the month should be greyed out. Also show how many seats are available. The registration fee will be $25. Also I’d like to have these fee’s go towards vendor fee’s for end of month markets. I would like the form to be typefrom style form also if while the person is filling out the form selects that they don’t have iPhone, the form should not let them go forward and a message should show they series are only available for iPhone users. 
+Form questions: 
+Walleted Workshop Vendor Signup Form Questions
+Updated with iPhone requirement moved up to Section 2
+Section 1. Basic business information
+1. Business name
+2. Primary contact name
+3. Email address
+4. Phone number
+5. Business location city and state
+6. Website or social media handle
+7. Business category Food beverage retail art services other
+Section 2. iPhone requirement
+Required statement at top of section Guala is currently available only on iPhone. An iPhone is required to participate in this cohort.
+Questions 8. Do you have access to an iPhone you can use for your business during the program Yes No
+9. iPhone model and iOS version Short answer
+10. Are you comfortable using your iPhone to accept payments during the program Yes Somewhat No
+Section 3. Business structure
+11. Do you have an LLC Yes No In progress
+12. If yes, what state is your LLC registered in
+13. Do you have an EIN Yes No In progress
+Section 4. Operations and payments today
+14. How long has your business been operating Less than 6 months 6 to 12 months 1 to 3 years 3 plus years
+15. Do you currently accept digital payments Yes regularly Yes but inconsistently No cash only
+16. Which payment methods do you currently accept Cash Card reader Mobile tap to pay Online payments Other
+Section 5. Wallet and onboarding readiness
+17. Do you currently have a business bank account Yes No
+18. Are you willing and able to complete identity verification KYC Yes No
+Section 6. Market participation intent
+19. Are you available to participate in the market event Yes No Depends on date
+20. What products or services would you sell at the market
+21. Average price range of your items Under 10 10 to 25 25 to 50 50 plus
+22. Have you sold at a market or pop-up before Yes No
+Section 7. Goals and commitment
+23. What are you hoping to gain from the Walleted Workshop Better payments More sales Business education Exposure All of the above
+24. What would success look like for you after the market
+25. Are you willing to attend all workshop sessions Yes No
+Section 8. Communication and follow-up
+26. Preferred method of communication Email Text Both
+27. Do you consent to receive workshop updates and reminders Yes No
+28. Any accommodations or notes we should be aware of
+Connect google sheets to track form responses 
+
+
+Use the information in the PDF to have through the website as well. 
