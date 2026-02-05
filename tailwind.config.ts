@@ -11,6 +11,10 @@ export default {
         sm: ".1875rem", /* 3px */
       },
       colors: {
+        "brand-yellow": "hsl(var(--brand-yellow) / <alpha-value>)",
+        "brand-red": "hsl(var(--brand-red) / <alpha-value>)",
+        "brand-black": "hsl(var(--brand-black) / <alpha-value>)",
+        "brand-grey": "hsl(var(--brand-grey) / <alpha-value>)",
         // Flat / base colors (regular buttons)
         background: "hsl(var(--background) / <alpha-value>)",
         foreground: "hsl(var(--foreground) / <alpha-value>)",
@@ -86,6 +90,9 @@ export default {
         sans: ["var(--font-sans)"],
         serif: ["var(--font-serif)"],
         mono: ["var(--font-mono)"],
+        display: ["'Architects Daughter'", "cursive"],
+        body: ["'DM Sans'", "sans-serif"],
+        code: ["'Space Mono'", "monospace"],
       },
       keyframes: {
         "accordion-down": {

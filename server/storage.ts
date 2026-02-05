@@ -1,38 +1,75 @@
-import { type User, type InsertUser } from "@shared/schema";
-import { randomUUID } from "crypto";
-
-// modify the interface with any CRUD methods
-// you might need
+import { db } from "./db";
+import {
+  cohorts,
+  registrations,
+  type Cohort,
+  type InsertCohort,
+  type Registration,
+  type InsertRegistration,
+} from "@shared/schema";
+import { eq, sql } from "drizzle-orm";
 
 export interface IStorage {
-  getUser(id: string): Promise<User | undefined>;
-  getUserByUsername(username: string): Promise<User | undefined>;
-  createUser(user: InsertUser): Promise<User>;
+  // Cohorts
+  getCohorts(): Promise<Cohort[]>;
+  getCohort(id: number): Promise<Cohort | undefined>;
+  createCohort(cohort: InsertCohort): Promise<Cohort>;
+  
+  // Registrations
+  createRegistration(registration: InsertRegistration): Promise<Registration>;
+  updateRegistrationSyncStatus(id: number, synced: boolean): Promise<void>;
+  
+  // Internal helper to update seat count
+  incrementCohortOccupiedSeats(cohortId: number): Promise<void>;
 }
 
-export class MemStorage implements IStorage {
-  private users: Map<string, User>;
-
-  constructor() {
-    this.users = new Map();
+export class DatabaseStorage implements IStorage {
+  async getCohorts(): Promise<Cohort[]> {
+    return await db.select().from(cohorts).orderBy(cohorts.startDate);
   }
 
-  async getUser(id: string): Promise<User | undefined> {
-    return this.users.get(id);
+  async getCohort(id: number): Promise<Cohort | undefined> {
+    const [cohort] = await db.select().from(cohorts).where(eq(cohorts.id, id));
+    return cohort;
   }
 
-  async getUserByUsername(username: string): Promise<User | undefined> {
-    return Array.from(this.users.values()).find(
-      (user) => user.username === username,
-    );
+  async createCohort(insertCohort: InsertCohort): Promise<Cohort> {
+    const [cohort] = await db
+      .insert(cohorts)
+      .values(insertCohort)
+      .returning();
+    return cohort;
   }
 
-  async createUser(insertUser: InsertUser): Promise<User> {
-    const id = randomUUID();
-    const user: User = { ...insertUser, id };
-    this.users.set(id, user);
-    return user;
+  async createRegistration(insertRegistration: InsertRegistration): Promise<Registration> {
+    const [registration] = await db
+      .insert(registrations)
+      .values(insertRegistration)
+      .returning();
+    return registration;
+  }
+  
+  async updateRegistrationSyncStatus(id: number, synced: boolean): Promise<void> {
+    await db.update(registrations)
+        .set({ syncedToSheets: synced })
+        .where(eq(registrations.id, id));
+  }
+
+  async incrementCohortOccupiedSeats(cohortId: number): Promise<void> {
+    // This is a simple increment. In a real high-concurrency app, we might need transactions.
+    const cohort = await this.getCohort(cohortId);
+    if (cohort && cohort.occupiedSeats < cohort.totalSeats) {
+        const newOccupied = cohort.occupiedSeats + 1;
+        const isFull = newOccupied >= cohort.totalSeats;
+        
+        await db.update(cohorts)
+            .set({ 
+                occupiedSeats: newOccupied,
+                isFull: isFull
+            })
+            .where(eq(cohorts.id, cohortId));
+    }
   }
 }
 
-export const storage = new MemStorage();
+export const storage = new DatabaseStorage();

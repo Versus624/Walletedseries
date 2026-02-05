@@ -1,18 +1,100 @@
-import { sql } from "drizzle-orm";
-import { pgTable, text, varchar } from "drizzle-orm/pg-core";
+import { pgTable, text, serial, integer, boolean, timestamp, jsonb } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
-export const users = pgTable("users", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  username: text("username").notNull().unique(),
-  password: text("password").notNull(),
+// === TABLE DEFINITIONS ===
+
+export const cohorts = pgTable("cohorts", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(), // e.g., "March 2026"
+  month: integer("month").notNull(), // 1-12
+  year: integer("year").notNull(), // 2026
+  startDate: timestamp("start_date").notNull(),
+  endDate: timestamp("end_date").notNull(),
+  totalSeats: integer("total_seats").notNull().default(12),
+  occupiedSeats: integer("occupied_seats").notNull().default(0),
+  isFull: boolean("is_full").notNull().default(false),
 });
 
-export const insertUserSchema = createInsertSchema(users).pick({
-  username: true,
-  password: true,
+export const registrations = pgTable("registrations", {
+  id: serial("id").primaryKey(),
+  cohortId: integer("cohort_id").notNull().references(() => cohorts.id),
+  
+  // Section 1: Basic Business Info
+  businessName: text("business_name").notNull(),
+  contactName: text("contact_name").notNull(),
+  email: text("email").notNull(),
+  phone: text("phone").notNull(),
+  location: text("location").notNull(), // City and State
+  website: text("website"),
+  category: text("category").notNull(), // Food, beverage, retail, art, services, other
+
+  // Section 2: iPhone Requirement
+  hasIphone: boolean("has_iphone").notNull(),
+  iphoneModel: text("iphone_model").notNull(),
+  comfortableWithPayments: text("comfortable_with_payments").notNull(), // Yes, Somewhat, No
+
+  // Section 3: Business Structure
+  hasLlc: text("has_llc").notNull(), // Yes, No, In progress
+  llcState: text("llc_state"),
+  hasEin: text("has_ein").notNull(), // Yes, No, In progress
+
+  // Section 4: Operations
+  operatingTime: text("operating_time").notNull(),
+  acceptsDigitalPayments: text("accepts_digital_payments").notNull(),
+  paymentMethods: text("payment_methods").notNull(), // Multi-select stored as comma-separated string or handled in app logic
+
+  // Section 5: Wallet & Onboarding
+  hasBankAccount: boolean("has_bank_account").notNull(),
+  willingKyc: boolean("willing_kyc").notNull(),
+
+  // Section 6: Market Participation
+  marketAvailability: text("market_availability").notNull(),
+  productsToSell: text("products_to_sell").notNull(),
+  priceRange: text("price_range").notNull(),
+  hasSoldBefore: boolean("has_sold_before").notNull(),
+
+  // Section 7: Goals
+  goals: text("goals").notNull(),
+  successVision: text("success_vision").notNull(),
+  willingToAttend: boolean("willing_to_attend").notNull(),
+
+  // Section 8: Communication
+  communicationPref: text("communication_pref").notNull(),
+  consentUpdates: boolean("consent_updates").notNull().default(false),
+  accommodations: text("accommodations"),
+
+  status: text("status").notNull().default("pending"), // pending, approved, rejected
+  syncedToSheets: boolean("synced_to_sheets").default(false),
+  createdAt: timestamp("created_at").defaultNow(),
 });
 
-export type InsertUser = z.infer<typeof insertUserSchema>;
-export type User = typeof users.$inferSelect;
+// === SCHEMAS ===
+
+export const insertCohortSchema = createInsertSchema(cohorts).omit({ 
+  id: true, 
+  occupiedSeats: true, 
+  isFull: true 
+});
+
+export const insertRegistrationSchema = createInsertSchema(registrations).omit({ 
+  id: true, 
+  status: true, 
+  syncedToSheets: true, 
+  createdAt: true 
+});
+
+// === EXPLICIT TYPES ===
+
+export type Cohort = typeof cohorts.$inferSelect;
+export type InsertCohort = z.infer<typeof insertCohortSchema>;
+
+export type Registration = typeof registrations.$inferSelect;
+export type InsertRegistration = z.infer<typeof insertRegistrationSchema>;
+
+// Request types
+export type CreateRegistrationRequest = InsertRegistration;
+
+// Response types
+export type CohortResponse = Cohort;
+export type RegistrationResponse = Registration;
