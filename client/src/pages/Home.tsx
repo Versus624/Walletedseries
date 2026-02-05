@@ -29,8 +29,8 @@ export default function Home() {
               <div className="flex justify-center mb-8">
                 <img src="/images/logo-text.png" alt="Walleted ATL" className="h-16 md:h-24" data-testid="img-logo" />
               </div>
-              <p className="text-sm md:text-base font-mono uppercase tracking-widest text-primary/80 mb-4">
-                Ready Set Versus & Guala Presents
+              <p className="text-sm md:text-base font-mono uppercase tracking-widest text-white/70 mb-4">
+                Presented by: <span className="text-primary">Ready Set Versus</span> — Powered by <span className="text-orange-500">Guala</span>
               </p>
               <h1 className="text-5xl md:text-7xl lg:text-8xl font-display font-bold text-white mb-4 leading-none" data-testid="text-hero-title">
                 WALLETED <span className="text-primary text-shadow-glow">ATL</span>
