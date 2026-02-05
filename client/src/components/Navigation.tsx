@@ -8,7 +8,7 @@ export function Navigation() {
   const [isOpen, setIsOpen] = useState(false);
 
   return (
-    <nav className="fixed w-full z-50 bg-background/80 backdrop-blur-md border-b border-white/5">
+    <nav className="fixed w-full z-50 bg-background/80 backdrop-blur-md border-b border-white/5" data-testid="nav-main">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex justify-between items-center h-20">
           <Link href="/" className="flex-shrink-0 cursor-pointer group">
@@ -17,23 +17,23 @@ export function Navigation() {
             </span>
           </Link>
 
-          {/* Desktop Menu */}
           <div className="hidden md:flex items-center space-x-8">
-            <NavLink href="#schedule">Schedule</NavLink>
             <NavLink href="#about">About</NavLink>
-            <NavLink href="#requirements">Requirements</NavLink>
+            <NavLink href="#curriculum">Curriculum</NavLink>
+            <NavLink href="#schedule">Schedule</NavLink>
+            <NavLink href="#partners">Partners</NavLink>
             <Link href="/apply">
-              <Button className="bg-primary text-black hover:bg-white hover:text-black font-bold rounded-full px-6 shadow-[0_0_15px_rgba(255,215,0,0.3)] hover:shadow-[0_0_25px_rgba(255,255,255,0.4)] transition-all">
+              <Button data-testid="button-nav-apply" className="bg-primary text-black hover:bg-white hover:text-black font-bold rounded-full px-6 shadow-[0_0_15px_rgba(255,215,0,0.3)] hover:shadow-[0_0_25px_rgba(255,255,255,0.4)] transition-all">
                 Apply Now
               </Button>
             </Link>
           </div>
 
-          {/* Mobile Toggle */}
           <div className="md:hidden">
             <button
               onClick={() => setIsOpen(!isOpen)}
               className="text-white hover:text-primary transition-colors p-2"
+              data-testid="button-mobile-menu"
             >
               {isOpen ? <X size={24} /> : <Menu size={24} />}
             </button>
@@ -41,7 +41,6 @@ export function Navigation() {
         </div>
       </div>
 
-      {/* Mobile Menu */}
       <AnimatePresence>
         {isOpen && (
           <motion.div
@@ -51,11 +50,13 @@ export function Navigation() {
             className="md:hidden bg-background border-b border-white/10 overflow-hidden"
           >
             <div className="px-4 py-4 space-y-4">
-              <MobileNavLink href="#schedule" onClick={() => setIsOpen(false)}>Schedule</MobileNavLink>
               <MobileNavLink href="#about" onClick={() => setIsOpen(false)}>About</MobileNavLink>
+              <MobileNavLink href="#curriculum" onClick={() => setIsOpen(false)}>Curriculum</MobileNavLink>
+              <MobileNavLink href="#schedule" onClick={() => setIsOpen(false)}>Schedule</MobileNavLink>
+              <MobileNavLink href="#partners" onClick={() => setIsOpen(false)}>Partners</MobileNavLink>
               <MobileNavLink href="#requirements" onClick={() => setIsOpen(false)}>Requirements</MobileNavLink>
               <Link href="/apply">
-                <Button className="w-full bg-primary text-black font-bold mt-4">Apply Now</Button>
+                <Button data-testid="button-mobile-apply" className="w-full bg-primary text-black font-bold mt-4">Apply Now</Button>
               </Link>
             </div>
           </motion.div>
@@ -66,7 +67,6 @@ export function Navigation() {
 }
 
 function NavLink({ href, children }: { href: string; children: React.ReactNode }) {
-  // Simple smooth scroll handler if it's an anchor link
   const handleClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
     if (href.startsWith("#")) {
       e.preventDefault();
@@ -97,7 +97,7 @@ function NavLink({ href, children }: { href: string; children: React.ReactNode }
 }
 
 function MobileNavLink({ href, onClick, children }: { href: string; onClick: () => void; children: React.ReactNode }) {
-    const handleClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
+  const handleClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
     onClick();
     if (href.startsWith("#")) {
       e.preventDefault();

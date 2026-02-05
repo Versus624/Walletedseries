@@ -1,0 +1,62 @@
+# Walleted ATL
+
+## Overview
+
+Walleted ATL is a landing page and registration platform for a 6-month curated workshop series in Atlanta. The program, presented by "Ready Set Versus & Guala," prepares creators and micro merchants to sell and operate professionally. The site features a marketing landing page (hero, about, curriculum, schedule, partners sections), a multi-step registration form for vendor signup across monthly cohorts (12 seats each), and a success confirmation page. Registrations are stored in PostgreSQL and optionally synced to Google Sheets.
+
+## User Preferences
+
+Preferred communication style: Simple, everyday language.
+
+## System Architecture
+
+### Frontend
+- **Framework:** React 18 with TypeScript, bundled by Vite
+- **Routing:** Wouter (lightweight client-side router) with three pages: Home (`/`), Apply (`/apply`), Success (`/success`)
+- **State Management:** TanStack React Query for server state (cohort fetching, registration mutations)
+- **Forms:** React Hook Form with Zod resolver for the multi-step vendor signup form (6 steps: Basics, Tech Check, Business, Operations, Market, Vision)
+- **UI Components:** shadcn/ui (new-york style) built on Radix UI primitives, styled with Tailwind CSS
+- **Animations:** Framer Motion for page transitions and interactive elements
+- **Styling:** Tailwind CSS with custom dark theme (black/dark grey background, yellow/gold primary, red accent, white text). Custom fonts: Architects Daughter (display), DM Sans (body), Space Mono (mono)
+- **Path aliases:** `@/` maps to `client/src/`, `@shared/` maps to `shared/`
+
+### Backend
+- **Framework:** Express 5 on Node.js with TypeScript (run via tsx)
+- **API Design:** RESTful JSON API with routes defined in `shared/routes.ts` using Zod schemas for input validation and response typing
+- **API Endpoints:**
+  - `GET /api/cohorts` — list all cohorts
+  - `GET /api/cohorts/:id` — get single cohort
+  - `POST /api/registrations` — create a vendor registration (validates capacity, increments seats)
+- **Database:** PostgreSQL via `node-postgres` (pg Pool), with Drizzle ORM for queries and schema management
+- **Schema:** Defined in `shared/schema.ts` using Drizzle's `pgTable`. Two tables:
+  - `cohorts` — id, name, month, year, startDate, endDate, totalSeats, occupiedSeats, isFull
+  - `registrations` — id, cohortId (FK), plus ~20 form fields covering business info, iPhone requirement, business structure, operations, wallet/onboarding details
+- **Migrations:** Drizzle Kit with `db:push` command for schema sync
+- **Storage Layer:** `DatabaseStorage` class in `server/storage.ts` implements `IStorage` interface (repository pattern for testability)
+
+### Dev/Build Pipeline
+- **Development:** Vite dev server proxied through Express with HMR (`server/vite.ts`)
+- **Production Build:** Custom build script (`script/build.ts`) — Vite builds the client to `dist/public`, esbuild bundles the server to `dist/index.cjs`
+- **Scripts:** `npm run dev` (development), `npm run build` (production build), `npm start` (serve production), `npm run db:push` (sync DB schema)
+
+### Shared Code
+- `shared/schema.ts` — Database table definitions and Zod insert schemas (used by both client form validation and server input validation)
+- `shared/routes.ts` — API route definitions with paths, methods, input/output Zod schemas (contract between frontend and backend)
+
+## External Dependencies
+
+### Database
+- **PostgreSQL** — Primary data store, connected via `DATABASE_URL` environment variable. Uses `node-postgres` (pg) pool and Drizzle ORM.
+
+### Google Sheets Integration
+- **Google Sheets API** (`googleapis`) — Optional sync of registration data to a Google Sheet. Configured via `GOOGLE_SHEET_ID` environment variable. Authentication uses Replit's connector system (fetches OAuth tokens from `REPLIT_CONNECTORS_HOSTNAME`). Falls back gracefully if not configured.
+
+### Key NPM Dependencies
+- **Frontend:** React, Wouter, TanStack React Query, React Hook Form, Zod, Framer Motion, Radix UI (full suite), shadcn/ui components, Tailwind CSS, Lucide React icons
+- **Backend:** Express 5, Drizzle ORM, drizzle-zod, pg (node-postgres), connect-pg-simple (session store), googleapis
+- **Build:** Vite, esbuild, tsx, TypeScript
+
+### Environment Variables Required
+- `DATABASE_URL` — PostgreSQL connection string (required)
+- `GOOGLE_SHEET_ID` — Target Google Sheets spreadsheet ID (optional)
+- Replit connector env vars for Google Sheets OAuth (automatic in Replit environment)
