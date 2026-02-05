@@ -2,7 +2,7 @@ import { Navigation } from "@/components/Navigation";
 import { ScheduleCard } from "@/components/ScheduleCard";
 import { useCohorts } from "@/hooks/use-cohorts";
 import { motion, AnimatePresence } from "framer-motion";
-import { ArrowRight, CheckCircle2, ShoppingBag, Smartphone, Users, BookOpen, TrendingUp, ClipboardCheck, Rocket, Phone, Mail, Globe, ChevronDown } from "lucide-react";
+import { ArrowRight, CheckCircle2, ShoppingBag, Smartphone, Users, BookOpen, TrendingUp, ClipboardCheck, Rocket, Phone, Mail, Globe, ChevronDown, DollarSign, BarChart3, Video, MapPin } from "lucide-react";
 import { useState } from "react";
 import { Link } from "wouter";
 import { cn } from "@/lib/utils";
@@ -92,79 +92,144 @@ export default function Home() {
         </div>
       </section>
 
-      {/* Curriculum / Week-by-Week Section */}
+      {/* Curriculum / 3-Week Sprint Section */}
       <section id="curriculum" className="py-24 relative">
         <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-primary/5 rounded-full blur-[150px] pointer-events-none" />
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-          <div className="text-center mb-16">
-            <h2 className="text-4xl md:text-5xl font-display text-white mb-4" data-testid="text-curriculum-title">4-Week Curriculum</h2>
-            <p className="text-muted-foreground max-w-2xl mx-auto text-lg">
-              Each monthly cohort follows a structured 4-week program designed to take you from setup to showcase.
+          <div className="text-center mb-6">
+            <h2 className="text-4xl md:text-5xl font-display text-white mb-4" data-testid="text-curriculum-title">3-Week Merchant Sprint</h2>
+            <p className="text-muted-foreground max-w-3xl mx-auto text-lg">
+              A focused 3-week systems and market readiness sprint. Two sessions per week — one in-person, one virtual — building toward a market showcase at the end of each cohort.
             </p>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+          <div className="text-center mb-16">
+            <div className="inline-flex items-center gap-6 flex-wrap justify-center text-sm text-muted-foreground">
+              <span className="flex items-center gap-2"><MapPin className="w-4 h-4 text-primary" /> In-Person Sessions</span>
+              <span className="flex items-center gap-2"><Video className="w-4 h-4 text-blue-400" /> Virtual Sessions</span>
+            </div>
+          </div>
+          <div className="space-y-8">
             <WeekCard
               week={1}
-              title="Payments Readiness & Market Basics"
-              description="Get fully set up in Guala, confirm payouts, and practice the real scenarios that break people at markets."
+              title="System Setup & Foundation"
+              theme="Get your business clean and connected."
               icon={<Smartphone className="w-6 h-6" />}
               color="text-primary"
               bgColor="bg-primary/10"
-              details={[
-                "Full Guala account setup and payout confirmation",
-                "Practice handling tips, refunds, and digital wallet transactions",
-                "Quick issue resolution drills for common market-day problems",
-                "Lock in your pricing strategy and finalize product list",
-                "Build a simple, repeatable day-of-market checklist",
-                "Understand transaction fees, processing times, and settlement"
+              sessions={[
+                {
+                  number: 1,
+                  type: "In-Person",
+                  title: "Guala Setup + Business Structure Alignment",
+                  items: [
+                    "Guala onboarding: account setup, verification, product creation, QR generation, and test transactions",
+                    "Business structure split — merchants grouped by LLC status with clear guidance on registration ($50/1yr, $100/2yr)",
+                    "Decision lock: who is fully ready, who must register, who needs remediation"
+                  ],
+                  deliverables: [
+                    "Guala account live with products created",
+                    "LLC status confirmed or registration started",
+                    "One successful test transaction completed"
+                  ]
+                },
+                {
+                  number: 2,
+                  type: "Virtual",
+                  title: "Why Automation & Integration Matter",
+                  items: [
+                    "What an integrated business actually looks like vs. disconnected tools",
+                    "Where automation helps and where it doesn't — simple examples of good vs. bad workflows",
+                    "Gemini demo: \"What am I missing in my business system?\" and \"What should I be tracking monthly?\""
+                  ],
+                  deliverables: [
+                    "Map of current tools and identified gaps",
+                    "Decision on what to automate vs. ignore"
+                  ]
+                }
               ]}
             />
             <WeekCard
               week={2}
-              title="Operations & Repeatable Workflows"
-              description="Set up lightweight systems for invoicing, customer follow-up, and order tracking."
-              icon={<ClipboardCheck className="w-6 h-6" />}
+              title="Data, Customers & Campaigns"
+              theme="If you collect data, you must use it."
+              icon={<Users className="w-6 h-6" />}
               color="text-blue-400"
               bgColor="bg-blue-400/10"
-              details={[
-                "Create invoicing templates and automated follow-ups",
-                "Build a customer tracking system for repeat business",
-                "Use Gemini AI to turn manual steps into reusable templates",
-                "Set up order tracking so nothing falls through the cracks",
-                "Design a post-sale workflow: receipt, follow-up, review request",
-                "Organize your digital workspace for quick market-day access"
+              sessions={[
+                {
+                  number: 3,
+                  type: "In-Person",
+                  title: "Customer Data, Communication & Community",
+                  items: [
+                    "Data you collect and why it matters: phone, email, purchase behavior, ad pixels",
+                    "SMS is the new default — why it outperforms, what to send, frequency and tone",
+                    "Email still works: special drops, loyalty offers, community updates",
+                    "Community building: creating \"insider\" energy, word of mouth as a growth engine",
+                    "Gemini assist for drafting SMS messages, email campaigns, and community ideas"
+                  ],
+                  deliverables: [
+                    "One SMS draft ready to send",
+                    "One email campaign outline",
+                    "Community engagement idea documented"
+                  ]
+                },
+                {
+                  number: 4,
+                  type: "Virtual",
+                  title: "Running Reports & AI Insights",
+                  items: [
+                    "Running end-of-month reports without overwhelm",
+                    "What numbers actually matter for your business",
+                    "Using Gemini to interpret trends: \"What does my sales data say about my best product?\"",
+                    "Turning reports into next-month actions"
+                  ],
+                  deliverables: [
+                    "Monthly reporting template created",
+                    "Three key metrics locked in",
+                    "One actionable insight identified"
+                  ]
+                }
               ]}
             />
             <WeekCard
               week={3}
-              title="Tracking & Bookkeeping"
-              description="Set up Inkle Accounting, organize your finances, and build a weekly routine that keeps you tax-ready."
-              icon={<BookOpen className="w-6 h-6" />}
+              title="Money, Accounting & Market Readiness"
+              theme="Operate like a real business under pressure."
+              icon={<DollarSign className="w-6 h-6" />}
               color="text-green-400"
               bgColor="bg-green-400/10"
-              details={[
-                "Full Inkle Accounting setup with income and expense categories",
-                "Learn a simple weekly bookkeeping routine (under 30 minutes)",
-                "Understand tax obligations and stay cash-flow aware",
-                "Define 3-5 key metrics to track what's actually working",
-                "Separate personal and business finances cleanly",
-                "Generate basic profit/loss snapshots for each market event"
-              ]}
-            />
-            <WeekCard
-              week={4}
-              title="Showcase Prep & Execution"
-              description="Complete your final readiness check and prepare for the end-of-month market showcase."
-              icon={<Rocket className="w-6 h-6" />}
-              color="text-accent"
-              bgColor="bg-accent/10"
-              details={[
-                "Final readiness check across payments, operations, and tracking",
-                "Confirm market logistics: booth setup, inventory count, display plan",
-                "Build your sales flow plan for maximizing market-day revenue",
-                "Coordinated cohort promotion and showcase marketing",
-                "Live market execution with on-site support",
-                "Post-market results capture: sales data, lessons learned, next steps"
+              sessions={[
+                {
+                  number: 5,
+                  type: "In-Person",
+                  title: "Accounting, Expenses & Tooling",
+                  items: [
+                    "Accounting basics without jargon: tracking expenses, separating business and personal, preparing for taxes",
+                    "Tools overview: Inkle (integrated with Stripe, modern) vs. Wave ($16/mo, Stripe sync, expense tracking)",
+                    "Decision framework: which tool fits your type of business"
+                  ],
+                  deliverables: [
+                    "Accounting tool selected and set up",
+                    "Expense categories defined",
+                    "Monthly check-in habit established"
+                  ]
+                },
+                {
+                  number: 6,
+                  type: "Virtual",
+                  title: "Market Readiness + Run-of-Show",
+                  items: [
+                    "What \"market ready\" actually means — booth setup, QR placement, buyer flow walkthrough",
+                    "What RSV and Guala support looks like on market day",
+                    "Market showcase expectations and logistics",
+                    "Final decision lock: who is cleared to vend"
+                  ],
+                  deliverables: [
+                    "Market-day plan finalized",
+                    "Booth setup and sales flow confirmed",
+                    "Cleared to vend at showcase"
+                  ]
+                }
               ]}
             />
           </div>
@@ -361,8 +426,16 @@ function FeatureItem({ icon, title, description }: { icon: React.ReactNode, titl
   );
 }
 
-function WeekCard({ week, title, description, icon, color, bgColor, details }: { 
-  week: number; title: string; description: string; icon: React.ReactNode; color: string; bgColor: string; details: string[];
+interface SessionData {
+  number: number;
+  type: "In-Person" | "Virtual";
+  title: string;
+  items: string[];
+  deliverables: string[];
+}
+
+function WeekCard({ week, title, theme, icon, color, bgColor, sessions }: { 
+  week: number; title: string; theme: string; icon: React.ReactNode; color: string; bgColor: string; sessions: SessionData[];
 }) {
   const [isExpanded, setIsExpanded] = useState(false);
 
@@ -398,7 +471,20 @@ function WeekCard({ week, title, description, icon, color, bgColor, details }: {
               )} 
             />
           </div>
-          <p className="text-muted-foreground leading-relaxed text-sm">{description}</p>
+          <p className="text-muted-foreground leading-relaxed text-sm italic">"{theme}"</p>
+          <div className="flex items-center gap-3 mt-3 flex-wrap">
+            {sessions.map((s) => (
+              <span key={s.number} className={cn(
+                "text-xs font-mono px-2 py-1 rounded-md border",
+                s.type === "In-Person" 
+                  ? "bg-primary/10 text-primary border-primary/20" 
+                  : "bg-blue-400/10 text-blue-400 border-blue-400/20"
+              )}>
+                {s.type === "In-Person" ? <MapPin className="w-3 h-3 inline mr-1" /> : <Video className="w-3 h-3 inline mr-1" />}
+                Session {s.number}: {s.type}
+              </span>
+            ))}
+          </div>
         </div>
       </div>
 
@@ -411,22 +497,55 @@ function WeekCard({ week, title, description, icon, color, bgColor, details }: {
             transition={{ duration: 0.3, ease: "easeInOut" }}
             className="overflow-hidden"
           >
-            <div className="mt-6 pt-6 border-t border-white/10">
-              <p className={cn("text-xs font-mono font-bold uppercase tracking-wider mb-4", color)}>What you'll cover</p>
-              <ul className="space-y-3">
-                {details.map((item, i) => (
-                  <motion.li 
-                    key={i}
-                    initial={{ opacity: 0, x: -10 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    transition={{ delay: i * 0.05 }}
-                    className="flex items-start gap-3 text-sm"
-                  >
-                    <CheckCircle2 className={cn("w-4 h-4 shrink-0 mt-0.5", color)} />
-                    <span className="text-muted-foreground">{item}</span>
-                  </motion.li>
-                ))}
-              </ul>
+            <div className="mt-6 pt-6 border-t border-white/10 space-y-8">
+              {sessions.map((session, sIdx) => (
+                <motion.div
+                  key={session.number}
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: sIdx * 0.15 }}
+                >
+                  <div className="flex items-center gap-3 mb-4 flex-wrap">
+                    <span className={cn(
+                      "text-xs font-mono font-bold px-2 py-1 rounded-md border",
+                      session.type === "In-Person" 
+                        ? "bg-primary/10 text-primary border-primary/20" 
+                        : "bg-blue-400/10 text-blue-400 border-blue-400/20"
+                    )}>
+                      {session.type === "In-Person" ? <MapPin className="w-3 h-3 inline mr-1" /> : <Video className="w-3 h-3 inline mr-1" />}
+                      SESSION {session.number} — {session.type.toUpperCase()}
+                    </span>
+                    <h4 className="text-white font-bold text-sm">{session.title}</h4>
+                  </div>
+
+                  <ul className="space-y-2 mb-4 ml-1">
+                    {session.items.map((item, i) => (
+                      <motion.li
+                        key={i}
+                        initial={{ opacity: 0, x: -10 }}
+                        animate={{ opacity: 1, x: 0 }}
+                        transition={{ delay: sIdx * 0.15 + i * 0.04 }}
+                        className="flex items-start gap-3 text-sm"
+                      >
+                        <CheckCircle2 className={cn("w-4 h-4 shrink-0 mt-0.5", color)} />
+                        <span className="text-muted-foreground">{item}</span>
+                      </motion.li>
+                    ))}
+                  </ul>
+
+                  <div className="bg-white/5 rounded-lg p-4 border border-white/5">
+                    <p className="text-xs font-mono font-bold uppercase tracking-wider text-white/50 mb-2">Deliverables</p>
+                    <ul className="space-y-1.5">
+                      {session.deliverables.map((d, i) => (
+                        <li key={i} className="flex items-start gap-2 text-sm">
+                          <ArrowRight className="w-3 h-3 shrink-0 mt-1 text-primary" />
+                          <span className="text-white/70">{d}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                </motion.div>
+              ))}
             </div>
           </motion.div>
         )}
