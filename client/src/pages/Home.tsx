@@ -6,6 +6,7 @@ import { ArrowRight, CheckCircle2, ShoppingBag, Smartphone, Users, BookOpen, Tre
 import { useState } from "react";
 import { Link } from "wouter";
 import { cn } from "@/lib/utils";
+import walletedLogo from "@assets/WalleTO_(2)_1770332558735.png";
 
 export default function Home() {
   const { data: cohorts, isLoading } = useCohorts();
@@ -27,7 +28,7 @@ export default function Home() {
               transition={{ duration: 0.6 }}
             >
               <div className="flex justify-center mb-8">
-                <img src="/images/logo-text.png" alt="Walleted ATL" className="h-48 md:h-72 lg:h-88" data-testid="img-logo" />
+                <img src={walletedLogo} alt="Walleted ATL" className="h-48 md:h-72 lg:h-88" data-testid="img-logo" />
               </div>
               <p className="text-sm md:text-base font-mono uppercase tracking-widest text-white/70 mb-4">
                 Presented by: <span className="text-primary">Ready Set Versus</span> — Powered by <span className="text-orange-500">Guala</span>
