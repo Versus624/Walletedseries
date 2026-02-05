@@ -27,7 +27,7 @@ export default function Home() {
               transition={{ duration: 0.6 }}
             >
               <div className="flex justify-center mb-8">
-                <img src="/images/logo-text.png" alt="Walleted ATL" className="h-24 md:h-36 lg:h-44" data-testid="img-logo" />
+                <img src="/images/logo-text.png" alt="Walleted ATL" className="h-48 md:h-72 lg:h-88" data-testid="img-logo" />
               </div>
               <p className="text-sm md:text-base font-mono uppercase tracking-widest text-white/70 mb-4">
                 Presented by: <span className="text-primary">Ready Set Versus</span> — Powered by <span className="text-orange-500">Guala</span>
