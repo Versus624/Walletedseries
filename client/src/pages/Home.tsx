@@ -1,8 +1,9 @@
 import { Navigation } from "@/components/Navigation";
 import { ScheduleCard } from "@/components/ScheduleCard";
 import { useCohorts } from "@/hooks/use-cohorts";
-import { motion } from "framer-motion";
-import { ArrowRight, CheckCircle2, ShoppingBag, Smartphone, Users, BookOpen, TrendingUp, ClipboardCheck, Rocket, Phone, Mail, Globe } from "lucide-react";
+import { motion, AnimatePresence } from "framer-motion";
+import { ArrowRight, CheckCircle2, ShoppingBag, Smartphone, Users, BookOpen, TrendingUp, ClipboardCheck, Rocket, Phone, Mail, Globe, ChevronDown } from "lucide-react";
+import { useState } from "react";
 import { Link } from "wouter";
 import { cn } from "@/lib/utils";
 
@@ -105,34 +106,66 @@ export default function Home() {
             <WeekCard
               week={1}
               title="Payments Readiness & Market Basics"
-              description="Get fully set up in Guala, confirm payouts, and practice the real scenarios that break people at markets: tips, refunds, digital wallet transactions, and quick issue resolution. Lock in pricing, a clear product list, and a simple day-of-market checklist."
+              description="Get fully set up in Guala, confirm payouts, and practice the real scenarios that break people at markets."
               icon={<Smartphone className="w-6 h-6" />}
               color="text-primary"
               bgColor="bg-primary/10"
+              details={[
+                "Full Guala account setup and payout confirmation",
+                "Practice handling tips, refunds, and digital wallet transactions",
+                "Quick issue resolution drills for common market-day problems",
+                "Lock in your pricing strategy and finalize product list",
+                "Build a simple, repeatable day-of-market checklist",
+                "Understand transaction fees, processing times, and settlement"
+              ]}
             />
             <WeekCard
               week={2}
               title="Operations & Repeatable Workflows"
-              description="Set up lightweight systems for invoicing, customer follow-up, and order tracking. Use Gemini to turn those steps into reusable templates so nothing lives in your head. Every sale gets recorded, every customer has a next step."
+              description="Set up lightweight systems for invoicing, customer follow-up, and order tracking."
               icon={<ClipboardCheck className="w-6 h-6" />}
               color="text-blue-400"
               bgColor="bg-blue-400/10"
+              details={[
+                "Create invoicing templates and automated follow-ups",
+                "Build a customer tracking system for repeat business",
+                "Use Gemini AI to turn manual steps into reusable templates",
+                "Set up order tracking so nothing falls through the cracks",
+                "Design a post-sale workflow: receipt, follow-up, review request",
+                "Organize your digital workspace for quick market-day access"
+              ]}
             />
             <WeekCard
               week={3}
               title="Tracking & Bookkeeping"
-              description="Set up Inkle Accounting, organize income and expense categories, and learn a simple weekly routine that keeps you tax-ready and cash-flow aware. Define a small set of metrics to track so you can see what's working without guessing."
+              description="Set up Inkle Accounting, organize your finances, and build a weekly routine that keeps you tax-ready."
               icon={<BookOpen className="w-6 h-6" />}
               color="text-green-400"
               bgColor="bg-green-400/10"
+              details={[
+                "Full Inkle Accounting setup with income and expense categories",
+                "Learn a simple weekly bookkeeping routine (under 30 minutes)",
+                "Understand tax obligations and stay cash-flow aware",
+                "Define 3-5 key metrics to track what's actually working",
+                "Separate personal and business finances cleanly",
+                "Generate basic profit/loss snapshots for each market event"
+              ]}
             />
             <WeekCard
               week={4}
               title="Showcase Prep & Execution"
-              description="Complete a final readiness check, confirm market logistics, and build a plan for inventory, display, and sales flow. We coordinate promotion for the cohort showcase, then capture results so you leave with proof of progress and clear next steps."
+              description="Complete your final readiness check and prepare for the end-of-month market showcase."
               icon={<Rocket className="w-6 h-6" />}
               color="text-accent"
               bgColor="bg-accent/10"
+              details={[
+                "Final readiness check across payments, operations, and tracking",
+                "Confirm market logistics: booth setup, inventory count, display plan",
+                "Build your sales flow plan for maximizing market-day revenue",
+                "Coordinated cohort promotion and showcase marketing",
+                "Live market execution with on-site support",
+                "Post-market results capture: sales data, lessons learned, next steps"
+              ]}
             />
           </div>
         </div>
@@ -328,31 +361,76 @@ function FeatureItem({ icon, title, description }: { icon: React.ReactNode, titl
   );
 }
 
-function WeekCard({ week, title, description, icon, color, bgColor }: { 
-  week: number; title: string; description: string; icon: React.ReactNode; color: string; bgColor: string 
+function WeekCard({ week, title, description, icon, color, bgColor, details }: { 
+  week: number; title: string; description: string; icon: React.ReactNode; color: string; bgColor: string; details: string[];
 }) {
+  const [isExpanded, setIsExpanded] = useState(false);
+
   return (
     <motion.div
       initial={{ opacity: 0, y: 20 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true }}
       transition={{ delay: (week - 1) * 0.1 }}
-      className="bg-card border border-white/10 rounded-2xl p-8 hover:border-primary/30 transition-all group"
+      className={cn(
+        "bg-card border rounded-2xl p-8 transition-all cursor-pointer select-none",
+        isExpanded ? "border-primary/40 shadow-[0_0_20px_rgba(255,215,0,0.08)]" : "border-white/10 hover:border-primary/30"
+      )}
+      onClick={() => setIsExpanded(!isExpanded)}
+      data-testid={`card-week-${week}`}
     >
       <div className="flex items-start gap-4">
         <div className={cn("w-14 h-14 rounded-xl flex items-center justify-center shrink-0", bgColor, color)}>
           {icon}
         </div>
         <div className="flex-1">
-          <div className="flex items-center gap-3 mb-3 flex-wrap">
-            <span className={cn("text-xs font-mono font-bold px-2 py-1 rounded-md", bgColor, color)}>
-              WEEK {week}
-            </span>
-            <h3 className="text-lg font-bold text-white">{title}</h3>
+          <div className="flex items-center justify-between gap-3 mb-3">
+            <div className="flex items-center gap-3 flex-wrap">
+              <span className={cn("text-xs font-mono font-bold px-2 py-1 rounded-md", bgColor, color)}>
+                WEEK {week}
+              </span>
+              <h3 className="text-lg font-bold text-white">{title}</h3>
+            </div>
+            <ChevronDown 
+              className={cn(
+                "w-5 h-5 text-muted-foreground shrink-0 transition-transform duration-300",
+                isExpanded && "rotate-180 text-primary"
+              )} 
+            />
           </div>
           <p className="text-muted-foreground leading-relaxed text-sm">{description}</p>
         </div>
       </div>
+
+      <AnimatePresence>
+        {isExpanded && (
+          <motion.div
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: "auto", opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            transition={{ duration: 0.3, ease: "easeInOut" }}
+            className="overflow-hidden"
+          >
+            <div className="mt-6 pt-6 border-t border-white/10">
+              <p className={cn("text-xs font-mono font-bold uppercase tracking-wider mb-4", color)}>What you'll cover</p>
+              <ul className="space-y-3">
+                {details.map((item, i) => (
+                  <motion.li 
+                    key={i}
+                    initial={{ opacity: 0, x: -10 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    transition={{ delay: i * 0.05 }}
+                    className="flex items-start gap-3 text-sm"
+                  >
+                    <CheckCircle2 className={cn("w-4 h-4 shrink-0 mt-0.5", color)} />
+                    <span className="text-muted-foreground">{item}</span>
+                  </motion.li>
+                ))}
+              </ul>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </motion.div>
   );
 }
