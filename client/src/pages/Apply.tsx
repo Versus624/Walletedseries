@@ -65,6 +65,9 @@ export default function Apply() {
       willingToAttend: false,
       consentUpdates: false,
       paymentMethods: "",
+      priceRange: "",
+      marketAvailability: "",
+      operatingTime: "",
     },
     mode: "onChange",
   });
@@ -435,7 +438,31 @@ export default function Apply() {
                   {/* STEP 4: OPERATIONS */}
                   {step === 4 && (
                     <>
-                      {renderInput("operatingTime", "How long have you been operating?", "e.g., 2 years")}
+                      <FormField
+                        control={form.control}
+                        name="operatingTime"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>How long have you been operating?</FormLabel>
+                            <Select onValueChange={field.onChange} defaultValue={field.value}>
+                              <FormControl>
+                                <SelectTrigger data-testid="select-operating-time" className="bg-white/5 border-white/10">
+                                  <SelectValue placeholder="Select duration" />
+                                </SelectTrigger>
+                              </FormControl>
+                              <SelectContent>
+                                <SelectItem value="Less than 6 months">Less than 6 months</SelectItem>
+                                <SelectItem value="6 months - 1 year">6 months - 1 year</SelectItem>
+                                <SelectItem value="1 - 2 years">1 - 2 years</SelectItem>
+                                <SelectItem value="2 - 5 years">2 - 5 years</SelectItem>
+                                <SelectItem value="5+ years">5+ years</SelectItem>
+                                <SelectItem value="Haven't started yet">Haven't started yet</SelectItem>
+                              </SelectContent>
+                            </Select>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
                       
                       <FormField
                         control={form.control}
@@ -460,7 +487,45 @@ export default function Apply() {
                         )}
                       />
 
-                      {renderInput("paymentMethods", "Current Payment Methods", "e.g., Cash App, Square, Zelle")}
+                      <FormField
+                        control={form.control}
+                        name="paymentMethods"
+                        render={({ field }) => {
+                          const selected = field.value ? field.value.split(", ").filter(Boolean) : [];
+                          const toggle = (method: string) => {
+                            const updated = selected.includes(method)
+                              ? selected.filter((m) => m !== method)
+                              : [...selected, method];
+                            field.onChange(updated.join(", "));
+                          };
+                          const paymentOptions = ["Cash", "Cash App", "Zelle", "Venmo", "PayPal", "Square", "Stripe", "Apple Pay", "Other"];
+                          return (
+                            <FormItem>
+                              <FormLabel>Current Payment Methods (select all that apply)</FormLabel>
+                              <div className="grid grid-cols-2 md:grid-cols-3 gap-2 mt-2">
+                                {paymentOptions.map((method) => (
+                                  <label
+                                    key={method}
+                                    data-testid={`checkbox-payment-${method.toLowerCase().replace(/\s/g, "-")}`}
+                                    className={`flex items-center gap-2 rounded-md border p-3 cursor-pointer transition-colors ${
+                                      selected.includes(method)
+                                        ? "border-primary bg-primary/10 text-primary"
+                                        : "border-white/10 bg-white/5 text-muted-foreground"
+                                    }`}
+                                  >
+                                    <Checkbox
+                                      checked={selected.includes(method)}
+                                      onCheckedChange={() => toggle(method)}
+                                    />
+                                    <span className="text-sm">{method}</span>
+                                  </label>
+                                ))}
+                              </div>
+                              <FormMessage />
+                            </FormItem>
+                          );
+                        }}
+                      />
                     </>
                   )}
 
@@ -468,8 +533,69 @@ export default function Apply() {
                   {step === 5 && (
                     <>
                       {renderInput("productsToSell", "What products do you plan to sell?", "Describe your inventory")}
-                      {renderInput("priceRange", "Price Range", "e.g., $15 - $50")}
-                      {renderInput("marketAvailability", "Availability for Markets", "e.g., Weekends, Evenings")}
+
+                      <FormField
+                        control={form.control}
+                        name="priceRange"
+                        render={({ field }) => {
+                          const selected = field.value ? field.value.split(", ").filter(Boolean) : [];
+                          const toggle = (range: string) => {
+                            const updated = selected.includes(range)
+                              ? selected.filter((r) => r !== range)
+                              : [...selected, range];
+                            field.onChange(updated.join(", "));
+                          };
+                          const priceOptions = ["Under $10", "$10 - $25", "$25 - $50", "$50 - $100", "$100 - $250", "$250+"];
+                          return (
+                            <FormItem>
+                              <FormLabel>Price Range (select all that apply)</FormLabel>
+                              <div className="grid grid-cols-2 md:grid-cols-3 gap-2 mt-2">
+                                {priceOptions.map((range) => (
+                                  <label
+                                    key={range}
+                                    data-testid={`checkbox-price-${range.toLowerCase().replace(/[\s$+]/g, "-")}`}
+                                    className={`flex items-center gap-2 rounded-md border p-3 cursor-pointer transition-colors ${
+                                      selected.includes(range)
+                                        ? "border-primary bg-primary/10 text-primary"
+                                        : "border-white/10 bg-white/5 text-muted-foreground"
+                                    }`}
+                                  >
+                                    <Checkbox
+                                      checked={selected.includes(range)}
+                                      onCheckedChange={() => toggle(range)}
+                                    />
+                                    <span className="text-sm">{range}</span>
+                                  </label>
+                                ))}
+                              </div>
+                              <FormMessage />
+                            </FormItem>
+                          );
+                        }}
+                      />
+
+                      <FormField
+                        control={form.control}
+                        name="marketAvailability"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Are you available to participate in the market event?</FormLabel>
+                            <Select onValueChange={field.onChange} defaultValue={field.value}>
+                              <FormControl>
+                                <SelectTrigger data-testid="select-market-availability" className="bg-white/5 border-white/10">
+                                  <SelectValue placeholder="Select availability" />
+                                </SelectTrigger>
+                              </FormControl>
+                              <SelectContent>
+                                <SelectItem value="Yes">Yes</SelectItem>
+                                <SelectItem value="No">No</SelectItem>
+                                <SelectItem value="Depends on date">Depends on date</SelectItem>
+                              </SelectContent>
+                            </Select>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
 
                       <FormField
                         control={form.control}
