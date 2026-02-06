@@ -1,6 +1,6 @@
 import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
-import { Menu, X } from "lucide-react";
+import { Menu, X, LogIn } from "lucide-react";
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 
@@ -25,6 +25,12 @@ export function Navigation() {
             <Link href="/apply">
               <Button data-testid="button-nav-apply" className="bg-primary text-black hover:bg-white hover:text-black font-bold rounded-full px-6 shadow-[0_0_15px_rgba(255,215,0,0.3)] hover:shadow-[0_0_25px_rgba(255,255,255,0.4)] transition-all">
                 Apply Now
+              </Button>
+            </Link>
+            <Link href="/admin">
+              <Button variant="ghost" size="sm" data-testid="button-nav-login">
+                <LogIn className="w-4 h-4 mr-1.5" />
+                Login
               </Button>
             </Link>
           </div>
@@ -57,6 +63,12 @@ export function Navigation() {
               <MobileNavLink href="#requirements" onClick={() => setIsOpen(false)}>Requirements</MobileNavLink>
               <Link href="/apply">
                 <Button data-testid="button-mobile-apply" className="w-full bg-primary text-black font-bold mt-4">Apply Now</Button>
+              </Link>
+              <Link href="/admin">
+                <Button variant="ghost" className="w-full mt-2" data-testid="button-mobile-login">
+                  <LogIn className="w-4 h-4 mr-1.5" />
+                  Login
+                </Button>
               </Link>
             </div>
           </motion.div>
