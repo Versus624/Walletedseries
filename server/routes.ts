@@ -5,8 +5,37 @@ import { api } from "@shared/routes";
 import { z } from "zod";
 import { appendRegistrationToSheet } from "./lib/google-sheets";
 import { getUncachableStripeClient, getStripePublishableKey } from "./stripeClient";
+import admin from "firebase-admin";
 
 const GOOGLE_SHEET_ID = process.env.GOOGLE_SHEET_ID;
+
+const ADMIN_EMAILS = (process.env.ADMIN_EMAILS || '').split(',').map(e => e.trim().toLowerCase()).filter(Boolean);
+
+if (!admin.apps.length) {
+  admin.initializeApp({
+    projectId: process.env.VITE_FIREBASE_PROJECT_ID,
+  });
+}
+
+async function verifyAdmin(req: any, res: any): Promise<boolean> {
+  const authHeader = req.headers.authorization;
+  if (!authHeader?.startsWith('Bearer ')) {
+    res.status(401).json({ message: 'Unauthorized' });
+    return false;
+  }
+  try {
+    const token = authHeader.split('Bearer ')[1];
+    const decoded = await admin.auth().verifyIdToken(token);
+    if (ADMIN_EMAILS.length > 0 && !ADMIN_EMAILS.includes(decoded.email?.toLowerCase() || '')) {
+      res.status(403).json({ message: 'Access denied' });
+      return false;
+    }
+    return true;
+  } catch {
+    res.status(401).json({ message: 'Invalid token' });
+    return false;
+  }
+}
 
 export async function registerRoutes(
   httpServer: Server,
@@ -142,6 +171,13 @@ export async function registerRoutes(
       console.error('Payment verification error:', err);
       return res.status(500).json({ message: 'Payment verification failed' });
     }
+  });
+
+  app.get('/api/admin/registrations', async (req, res) => {
+    if (!(await verifyAdmin(req, res))) return;
+    const allRegistrations = await storage.getRegistrations();
+    const allCohorts = await storage.getCohorts();
+    res.json({ registrations: allRegistrations, cohorts: allCohorts });
   });
 
   await seedCohorts();

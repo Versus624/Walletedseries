@@ -1,0 +1,384 @@
+import { useState, useEffect } from "react";
+import { loginWithGoogle, logout, onAuthChange, getIdToken, type User } from "@/lib/firebase";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { LogIn, LogOut, Search, Users, DollarSign, Clock, CheckCircle2, XCircle, ChevronDown, ChevronUp } from "lucide-react";
+import type { Registration, Cohort } from "@shared/schema";
+import { cn } from "@/lib/utils";
+
+type AdminData = {
+  registrations: Registration[];
+  cohorts: Cohort[];
+};
+
+function LoginScreen({ onLogin }: { onLogin: () => void }) {
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+
+  const handleLogin = async () => {
+    setLoading(true);
+    setError("");
+    try {
+      await loginWithGoogle();
+      onLogin();
+    } catch (err: any) {
+      setError(err.message || "Login failed");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-background flex items-center justify-center p-4">
+      <Card className="w-full max-w-sm bg-card border-white/10">
+        <CardHeader className="text-center">
+          <CardTitle className="text-2xl font-display">
+            WALLETED <span className="text-primary">ATL</span>
+          </CardTitle>
+          <p className="text-sm text-muted-foreground mt-2">Admin Dashboard</p>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <Button
+            onClick={handleLogin}
+            disabled={loading}
+            className="w-full"
+            data-testid="button-admin-login"
+          >
+            <LogIn className="w-4 h-4 mr-2" />
+            {loading ? "Signing in..." : "Sign in with Google"}
+          </Button>
+          {error && (
+            <p className="text-sm text-destructive text-center" data-testid="text-login-error">{error}</p>
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
+function RegistrationRow({ reg, cohortName }: { reg: Registration; cohortName: string }) {
+  const [expanded, setExpanded] = useState(false);
+
+  const statusColor = {
+    paid: "text-green-400",
+    pending_payment: "text-yellow-400",
+    pending: "text-blue-400",
+    approved: "text-green-400",
+    rejected: "text-red-400",
+  }[reg.status] || "text-muted-foreground";
+
+  const paymentColor = reg.paymentStatus === "paid" ? "text-green-400" : "text-yellow-400";
+
+  return (
+    <div className="border border-white/10 rounded-md overflow-visible" data-testid={`card-registration-${reg.id}`}>
+      <button
+        onClick={() => setExpanded(!expanded)}
+        className="w-full p-4 flex items-center justify-between gap-4 text-left hover-elevate"
+        data-testid={`button-expand-registration-${reg.id}`}
+      >
+        <div className="flex-1 min-w-0 flex flex-wrap items-center gap-x-4 gap-y-1">
+          <span className="font-medium text-foreground truncate">{reg.firstName} {reg.lastName}</span>
+          <span className="text-xs text-muted-foreground truncate">{reg.email}</span>
+          <span className="text-xs bg-white/5 px-2 py-0.5 rounded-md">{cohortName}</span>
+          <span className={cn("text-xs font-mono", statusColor)}>{reg.status}</span>
+          <span className={cn("text-xs font-mono", paymentColor)}>{reg.paymentStatus || "unpaid"}</span>
+        </div>
+        {expanded ? <ChevronUp className="w-4 h-4 text-muted-foreground flex-shrink-0" /> : <ChevronDown className="w-4 h-4 text-muted-foreground flex-shrink-0" />}
+      </button>
+
+      {expanded && (
+        <div className="px-4 pb-4 border-t border-white/5 pt-4 space-y-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            <DetailSection title="Contact Info">
+              <DetailRow label="Name" value={`${reg.firstName} ${reg.lastName}`} />
+              <DetailRow label="Email" value={reg.email} />
+              <DetailRow label="Phone" value={reg.phone} />
+              <DetailRow label="Location" value={reg.location} />
+              <DetailRow label="Website" value={reg.website} />
+            </DetailSection>
+
+            <DetailSection title="Business">
+              <DetailRow label="Business Name" value={reg.businessName} />
+              <DetailRow label="Category" value={reg.category} />
+              <DetailRow label="LLC" value={reg.hasLlc} />
+              <DetailRow label="LLC State" value={reg.llcState} />
+              <DetailRow label="EIN" value={reg.hasEin} />
+              <DetailRow label="Operating Time" value={reg.operatingTime} />
+            </DetailSection>
+
+            <DetailSection title="Tech & Payments">
+              <DetailRow label="Has iPhone" value={reg.hasIphone ? "Yes" : "No"} />
+              <DetailRow label="iPhone Model" value={reg.iphoneModel} />
+              <DetailRow label="Comfortable w/ Payments" value={reg.comfortableWithPayments} />
+              <DetailRow label="Accepts Digital Payments" value={reg.acceptsDigitalPayments} />
+              <DetailRow label="Payment Methods" value={reg.paymentMethods} />
+            </DetailSection>
+
+            <DetailSection title="Banking">
+              <DetailRow label="Bank Account" value={reg.hasBankAccount ? "Yes" : "No"} />
+              <DetailRow label="Willing to KYC" value={reg.willingKyc ? "Yes" : "No"} />
+            </DetailSection>
+
+            <DetailSection title="Market">
+              <DetailRow label="Market Availability" value={reg.marketAvailability} />
+              <DetailRow label="Products to Sell" value={reg.productsToSell} />
+              <DetailRow label="Price Range" value={reg.priceRange} />
+              <DetailRow label="Has Sold Before" value={reg.hasSoldBefore ? "Yes" : "No"} />
+            </DetailSection>
+
+            <DetailSection title="Goals & Communication">
+              <DetailRow label="Goals" value={reg.goals} />
+              <DetailRow label="Success Vision" value={reg.successVision} />
+              <DetailRow label="Willing to Attend" value={reg.willingToAttend ? "Yes" : "No"} />
+              <DetailRow label="Communication Pref" value={reg.communicationPref} />
+              <DetailRow label="Accommodations" value={reg.accommodations} />
+            </DetailSection>
+          </div>
+
+          <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground pt-2 border-t border-white/5">
+            <span>ID: {reg.id}</span>
+            <span>Payment: {reg.paymentStatus || "unpaid"}</span>
+            <span>Stripe Session: {reg.stripeSessionId || "—"}</span>
+            <span>Synced to Sheets: {reg.syncedToSheets ? "Yes" : "No"}</span>
+            {reg.createdAt && <span>Created: {new Date(reg.createdAt).toLocaleDateString()}</span>}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function DetailSection({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <div>
+      <h4 className="text-xs font-mono text-primary/70 uppercase tracking-wider mb-2">{title}</h4>
+      <div className="space-y-1">{children}</div>
+    </div>
+  );
+}
+
+function DetailRow({ label, value }: { label: string; value: string | null | undefined }) {
+  return (
+    <div className="flex gap-2 text-sm">
+      <span className="text-muted-foreground whitespace-nowrap">{label}:</span>
+      <span className="text-foreground break-all">{value || "—"}</span>
+    </div>
+  );
+}
+
+export default function Admin() {
+  const [user, setUser] = useState<User | null>(null);
+  const [authReady, setAuthReady] = useState(false);
+  const [data, setData] = useState<AdminData | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const [search, setSearch] = useState("");
+  const [filterCohort, setFilterCohort] = useState<string>("all");
+  const [filterStatus, setFilterStatus] = useState<string>("all");
+
+  useEffect(() => {
+    const unsub = onAuthChange((u) => {
+      setUser(u);
+      setAuthReady(true);
+    });
+    return unsub;
+  }, []);
+
+  useEffect(() => {
+    if (user) fetchData();
+  }, [user]);
+
+  const fetchData = async () => {
+    setLoading(true);
+    setError("");
+    try {
+      const token = await getIdToken();
+      const res = await fetch("/api/admin/registrations", {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!res.ok) {
+        if (res.status === 403) throw new Error("Access denied. Your account is not authorized as admin.");
+        throw new Error("Failed to load data");
+      }
+      setData(await res.json());
+    } catch (err: any) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  if (!authReady) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <div className="animate-spin w-8 h-8 border-2 border-primary border-t-transparent rounded-full" />
+      </div>
+    );
+  }
+
+  if (!user) {
+    return <LoginScreen onLogin={() => {}} />;
+  }
+
+  const cohortMap = new Map(data?.cohorts.map(c => [c.id, c.name]) || []);
+
+  const filtered = (data?.registrations || []).filter(reg => {
+    const matchesSearch = search === "" || [
+      reg.firstName, reg.lastName, reg.email, reg.businessName, reg.phone
+    ].some(f => f?.toLowerCase().includes(search.toLowerCase()));
+
+    const matchesCohort = filterCohort === "all" || reg.cohortId === parseInt(filterCohort);
+    const matchesStatus = filterStatus === "all" || reg.status === filterStatus;
+    return matchesSearch && matchesCohort && matchesStatus;
+  });
+
+  const totalPaid = (data?.registrations || []).filter(r => r.paymentStatus === "paid").length;
+  const totalPending = (data?.registrations || []).filter(r => r.status === "pending_payment").length;
+
+  return (
+    <div className="min-h-screen bg-background">
+      <nav className="sticky top-0 z-50 bg-background/80 backdrop-blur-md border-b border-white/5">
+        <div className="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between gap-4 flex-wrap">
+          <div className="flex items-center gap-3">
+            <span className="font-display text-xl font-bold tracking-tighter">
+              WALLETED <span className="text-primary">ATL</span>
+            </span>
+            <span className="text-xs bg-primary/10 text-primary px-2 py-0.5 rounded-md font-mono">ADMIN</span>
+          </div>
+          <div className="flex items-center gap-3">
+            <span className="text-sm text-muted-foreground hidden sm:inline">{user.email}</span>
+            <Button variant="ghost" size="sm" onClick={() => logout()} data-testid="button-admin-logout">
+              <LogOut className="w-4 h-4" />
+            </Button>
+          </div>
+        </div>
+      </nav>
+
+      <main className="max-w-7xl mx-auto px-4 py-6 space-y-6">
+        {error && (
+          <Card className="bg-destructive/10 border-destructive/30">
+            <CardContent className="p-4 flex items-center gap-2 text-destructive">
+              <XCircle className="w-5 h-5 flex-shrink-0" />
+              <span className="text-sm">{error}</span>
+            </CardContent>
+          </Card>
+        )}
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <Card className="bg-card border-white/10">
+            <CardContent className="p-4 flex items-center gap-3">
+              <div className="p-2 rounded-md bg-primary/10">
+                <Users className="w-5 h-5 text-primary" />
+              </div>
+              <div>
+                <p className="text-2xl font-bold" data-testid="text-total-registrations">{data?.registrations.length || 0}</p>
+                <p className="text-xs text-muted-foreground">Total Registrations</p>
+              </div>
+            </CardContent>
+          </Card>
+          <Card className="bg-card border-white/10">
+            <CardContent className="p-4 flex items-center gap-3">
+              <div className="p-2 rounded-md bg-green-500/10">
+                <DollarSign className="w-5 h-5 text-green-400" />
+              </div>
+              <div>
+                <p className="text-2xl font-bold" data-testid="text-paid-count">{totalPaid}</p>
+                <p className="text-xs text-muted-foreground">Paid</p>
+              </div>
+            </CardContent>
+          </Card>
+          <Card className="bg-card border-white/10">
+            <CardContent className="p-4 flex items-center gap-3">
+              <div className="p-2 rounded-md bg-yellow-500/10">
+                <Clock className="w-5 h-5 text-yellow-400" />
+              </div>
+              <div>
+                <p className="text-2xl font-bold" data-testid="text-pending-count">{totalPending}</p>
+                <p className="text-xs text-muted-foreground">Pending Payment</p>
+              </div>
+            </CardContent>
+          </Card>
+          <Card className="bg-card border-white/10">
+            <CardContent className="p-4 flex items-center gap-3">
+              <div className="p-2 rounded-md bg-blue-500/10">
+                <CheckCircle2 className="w-5 h-5 text-blue-400" />
+              </div>
+              <div>
+                <p className="text-2xl font-bold" data-testid="text-cohort-count">{data?.cohorts.length || 0}</p>
+                <p className="text-xs text-muted-foreground">Active Cohorts</p>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+
+        <Card className="bg-card border-white/10">
+          <CardHeader className="flex flex-row items-center justify-between gap-4 flex-wrap pb-4">
+            <CardTitle className="text-lg">Submissions</CardTitle>
+            <Button variant="outline" size="sm" onClick={fetchData} disabled={loading} data-testid="button-refresh">
+              {loading ? "Loading..." : "Refresh"}
+            </Button>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="flex flex-wrap gap-3">
+              <div className="relative flex-1 min-w-[200px]">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                <Input
+                  placeholder="Search by name, email, business..."
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  className="pl-9 bg-white/5 border-white/10"
+                  data-testid="input-search"
+                />
+              </div>
+              <select
+                value={filterCohort}
+                onChange={(e) => setFilterCohort(e.target.value)}
+                className="bg-white/5 border border-white/10 rounded-md px-3 py-2 text-sm text-foreground"
+                data-testid="select-filter-cohort"
+              >
+                <option value="all">All Cohorts</option>
+                {data?.cohorts.map(c => (
+                  <option key={c.id} value={c.id.toString()}>{c.name}</option>
+                ))}
+              </select>
+              <select
+                value={filterStatus}
+                onChange={(e) => setFilterStatus(e.target.value)}
+                className="bg-white/5 border border-white/10 rounded-md px-3 py-2 text-sm text-foreground"
+                data-testid="select-filter-status"
+              >
+                <option value="all">All Statuses</option>
+                <option value="paid">Paid</option>
+                <option value="pending_payment">Pending Payment</option>
+                <option value="pending">Pending Review</option>
+                <option value="approved">Approved</option>
+                <option value="rejected">Rejected</option>
+              </select>
+            </div>
+
+            {loading ? (
+              <div className="flex justify-center py-12">
+                <div className="animate-spin w-8 h-8 border-2 border-primary border-t-transparent rounded-full" />
+              </div>
+            ) : filtered.length === 0 ? (
+              <p className="text-center text-muted-foreground py-12" data-testid="text-no-results">
+                {data?.registrations.length === 0 ? "No registrations yet." : "No results match your filters."}
+              </p>
+            ) : (
+              <div className="space-y-2">
+                {filtered.map(reg => (
+                  <RegistrationRow
+                    key={reg.id}
+                    reg={reg}
+                    cohortName={cohortMap.get(reg.cohortId) || `Cohort ${reg.cohortId}`}
+                  />
+                ))}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      </main>
+    </div>
+  );
+}

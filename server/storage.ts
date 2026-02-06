@@ -15,6 +15,7 @@ export interface IStorage {
   createCohort(cohort: InsertCohort): Promise<Cohort>;
   createRegistration(registration: InsertRegistration): Promise<Registration>;
   getRegistration(id: number): Promise<Registration | undefined>;
+  getRegistrations(): Promise<Registration[]>;
   getRegistrationByStripeSession(sessionId: string): Promise<Registration | undefined>;
   updateRegistrationPayment(id: number, stripeSessionId: string, paymentStatus: string, status: string): Promise<void>;
   updateRegistrationSyncStatus(id: number, synced: boolean): Promise<void>;
@@ -50,6 +51,10 @@ export class DatabaseStorage implements IStorage {
   async getRegistration(id: number): Promise<Registration | undefined> {
     const [registration] = await db.select().from(registrations).where(eq(registrations.id, id));
     return registration;
+  }
+
+  async getRegistrations(): Promise<Registration[]> {
+    return await db.select().from(registrations).orderBy(registrations.id);
   }
 
   async getRegistrationByStripeSession(sessionId: string): Promise<Registration | undefined> {
