@@ -11,7 +11,7 @@ interface ScheduleCardProps {
 const workshopSchedule: Record<string, { workshops: string[]; market: string }> = {
   "3-2026": {
     workshops: ["Mon, Mar 2", "Wed, Mar 4", "Mon, Mar 9", "Wed, Mar 11", "Mon, Mar 16", "Wed, Mar 18"],
-    market: "Friday, March 27"
+    market: "Sunday, March 22 (Last week of March)"
   },
   "4-2026": {
     workshops: ["Mon, Apr 6", "Wed, Apr 8", "Mon, Apr 13", "Wed, Apr 15", "Mon, Apr 20", "Wed, Apr 22"],
