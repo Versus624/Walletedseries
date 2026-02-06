@@ -2,7 +2,7 @@ import { Navigation } from "@/components/Navigation";
 import { ScheduleCard } from "@/components/ScheduleCard";
 import { useCohorts } from "@/hooks/use-cohorts";
 import { motion, AnimatePresence } from "framer-motion";
-import { ArrowRight, CheckCircle2, ShoppingBag, Smartphone, Users, BookOpen, TrendingUp, ClipboardCheck, Rocket, Phone, Mail, Globe, ChevronDown, DollarSign, BarChart3, Video, MapPin } from "lucide-react";
+import { ArrowRight, CheckCircle2, ShoppingBag, Smartphone, Users, BookOpen, TrendingUp, ClipboardCheck, Rocket, Phone, Mail, Globe, ChevronDown, DollarSign, BarChart3, Video, MapPin, Award, Star } from "lucide-react";
 import { useState } from "react";
 import { Link } from "wouter";
 import { cn } from "@/lib/utils";
@@ -68,11 +68,21 @@ export default function Home() {
               Ready Set Versus, in partnership with Guala, presents a monthly cohort program that prepares creators and micro merchants to sell and operate professionally. We turn energy into infrastructure by bridging culture, tech, and commerce so the people who move culture can actually scale it.
             </p>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
             <FeatureItem 
               icon={<Users className="w-10 h-10 text-primary" />}
               title="Curated Cohorts"
               description="12-seat monthly cohorts. Small, focused groups of entrepreneurs growing and learning together."
+            />
+            <FeatureItem 
+              icon={<Star className="w-10 h-10 text-orange-400" />}
+              title="5 Sponsored Vendor Spots"
+              description="Each cohort includes 5 sponsored vendor spots at the partnered market of the month. Show up, sell, and get seen."
+            />
+            <FeatureItem 
+              icon={<Award className="w-10 h-10 text-primary" />}
+              title="$300 Grant"
+              description="One selected cohort attendee receives a $300 grant to invest back into their business and keep the momentum going."
             />
             <FeatureItem 
               icon={<ShoppingBag className="w-10 h-10 text-accent" />}
