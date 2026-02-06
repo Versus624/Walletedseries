@@ -10,16 +10,14 @@ import {
 import { eq, sql } from "drizzle-orm";
 
 export interface IStorage {
-  // Cohorts
   getCohorts(): Promise<Cohort[]>;
   getCohort(id: number): Promise<Cohort | undefined>;
   createCohort(cohort: InsertCohort): Promise<Cohort>;
-  
-  // Registrations
   createRegistration(registration: InsertRegistration): Promise<Registration>;
+  getRegistration(id: number): Promise<Registration | undefined>;
+  getRegistrationByStripeSession(sessionId: string): Promise<Registration | undefined>;
+  updateRegistrationPayment(id: number, stripeSessionId: string, paymentStatus: string, status: string): Promise<void>;
   updateRegistrationSyncStatus(id: number, synced: boolean): Promise<void>;
-  
-  // Internal helper to update seat count
   incrementCohortOccupiedSeats(cohortId: number): Promise<void>;
 }
 
@@ -48,7 +46,23 @@ export class DatabaseStorage implements IStorage {
       .returning();
     return registration;
   }
-  
+
+  async getRegistration(id: number): Promise<Registration | undefined> {
+    const [registration] = await db.select().from(registrations).where(eq(registrations.id, id));
+    return registration;
+  }
+
+  async getRegistrationByStripeSession(sessionId: string): Promise<Registration | undefined> {
+    const [registration] = await db.select().from(registrations).where(eq(registrations.stripeSessionId, sessionId));
+    return registration;
+  }
+
+  async updateRegistrationPayment(id: number, stripeSessionId: string, paymentStatus: string, status: string): Promise<void> {
+    await db.update(registrations)
+      .set({ stripeSessionId, paymentStatus, status })
+      .where(eq(registrations.id, id));
+  }
+
   async updateRegistrationSyncStatus(id: number, synced: boolean): Promise<void> {
     await db.update(registrations)
         .set({ syncedToSheets: synced })

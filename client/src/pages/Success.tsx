@@ -1,10 +1,66 @@
+import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
-import { CheckCircle, ArrowLeft } from "lucide-react";
+import { CheckCircle, ArrowLeft, Loader2, AlertCircle } from "lucide-react";
 import { Link } from "wouter";
 import { Navigation } from "@/components/Navigation";
 import { Button } from "@/components/ui/button";
 
 export default function Success() {
+  const [status, setStatus] = useState<'loading' | 'paid' | 'failed'>('loading');
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const sessionId = params.get('session_id');
+
+    if (!sessionId) {
+      setStatus('paid');
+      return;
+    }
+
+    fetch(`/api/payment/verify?session_id=${sessionId}`)
+      .then(res => res.json())
+      .then(data => {
+        setStatus(data.status === 'paid' ? 'paid' : 'failed');
+      })
+      .catch(() => setStatus('failed'));
+  }, []);
+
+  if (status === 'loading') {
+    return (
+      <div className="min-h-screen bg-background text-white">
+        <Navigation />
+        <div className="flex items-center justify-center min-h-screen p-4">
+          <div className="text-center space-y-4">
+            <Loader2 className="w-12 h-12 animate-spin text-primary mx-auto" />
+            <p className="text-muted-foreground">Verifying your payment...</p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (status === 'failed') {
+    return (
+      <div className="min-h-screen bg-background text-white">
+        <Navigation />
+        <div className="flex items-center justify-center min-h-screen p-4">
+          <div className="max-w-md w-full text-center space-y-6">
+            <AlertCircle className="w-16 h-16 text-destructive mx-auto" />
+            <h1 className="text-3xl font-display font-bold">Payment Issue</h1>
+            <p className="text-muted-foreground">
+              We couldn't verify your payment. Please try again or contact us for help.
+            </p>
+            <Link href="/apply">
+              <Button variant="outline" className="w-full border-white/20">
+                <ArrowLeft className="mr-2 h-4 w-4" /> Try Again
+              </Button>
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-background text-white">
       <Navigation />
@@ -25,10 +81,12 @@ export default function Success() {
             </motion.div>
           </div>
           
-          <h1 className="text-4xl font-display font-bold">Application Received!</h1>
+          <h1 className="text-4xl font-display font-bold" data-testid="text-success-title">Application Received!</h1>
           
+          <p className="text-primary font-bold text-lg">Payment of $25 confirmed</p>
+
           <p className="text-muted-foreground text-lg">
-            Thank you for applying to Walleted ATL. We have received your details and our team will review your application shortly.
+            Thank you for applying to Walleted ATL. We have received your details and payment. Our team will review your application shortly.
           </p>
 
           <div className="bg-card p-6 rounded-xl border border-white/10 text-left space-y-4">
@@ -50,7 +108,7 @@ export default function Success() {
           </div>
 
           <Link href="/">
-            <Button variant="outline" className="w-full border-white/20 hover:bg-white/10 hover:text-white">
+            <Button variant="outline" className="w-full border-white/20" data-testid="button-return-home">
               <ArrowLeft className="mr-2 h-4 w-4" /> Return Home
             </Button>
           </Link>

@@ -51,12 +51,18 @@ Preferred communication style: Simple, everyday language.
 ### Google Sheets Integration
 - **Google Sheets API** (`googleapis`) — Optional sync of registration data to a Google Sheet. Configured via `GOOGLE_SHEET_ID` environment variable. Authentication uses Replit's connector system (fetches OAuth tokens from `REPLIT_CONNECTORS_HOSTNAME`). Falls back gracefully if not configured.
 
+### Stripe Integration
+- **Stripe** — $25 application fee charged at registration via Stripe Checkout Sessions. Uses `stripe` and `stripe-replit-sync` packages. Stripe credentials managed via Replit connector system.
+- **Payment Flow:** Form submission → Registration saved with `pending_payment` status → Stripe checkout session created → User redirected to Stripe → On success, redirected to `/success?session_id=...` → `/api/payment/verify` confirms payment and updates registration to `paid` status, increments cohort seats, and syncs to Google Sheets.
+- **Key Files:** `server/stripeClient.ts` (Stripe client), `server/webhookHandlers.ts` (webhook processing), `server/seed-stripe.ts` (product seeding script)
+
 ### Key NPM Dependencies
 - **Frontend:** React, Wouter, TanStack React Query, React Hook Form, Zod, Framer Motion, Radix UI (full suite), shadcn/ui components, Tailwind CSS, Lucide React icons
-- **Backend:** Express 5, Drizzle ORM, drizzle-zod, pg (node-postgres), connect-pg-simple (session store), googleapis
+- **Backend:** Express 5, Drizzle ORM, drizzle-zod, pg (node-postgres), connect-pg-simple (session store), googleapis, stripe, stripe-replit-sync
 - **Build:** Vite, esbuild, tsx, TypeScript
 
 ### Environment Variables Required
 - `DATABASE_URL` — PostgreSQL connection string (required)
 - `GOOGLE_SHEET_ID` — Target Google Sheets spreadsheet ID (optional)
+- Stripe credentials — Managed automatically via Replit Stripe connector
 - Replit connector env vars for Google Sheets OAuth (automatic in Replit environment)

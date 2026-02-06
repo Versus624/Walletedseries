@@ -65,7 +65,9 @@ export const registrations = pgTable("registrations", {
   consentUpdates: boolean("consent_updates").notNull().default(false),
   accommodations: text("accommodations").notNull(),
 
-  status: text("status").notNull().default("pending"), // pending, approved, rejected
+  status: text("status").notNull().default("pending_payment"), // pending_payment, pending, approved, rejected
+  stripeSessionId: text("stripe_session_id"),
+  paymentStatus: text("payment_status").default("unpaid"), // unpaid, paid
   syncedToSheets: boolean("synced_to_sheets").default(false),
   createdAt: timestamp("created_at").defaultNow(),
 });
@@ -81,6 +83,8 @@ export const insertCohortSchema = createInsertSchema(cohorts).omit({
 export const insertRegistrationSchema = createInsertSchema(registrations).omit({ 
   id: true, 
   status: true, 
+  stripeSessionId: true,
+  paymentStatus: true,
   syncedToSheets: true, 
   createdAt: true 
 });

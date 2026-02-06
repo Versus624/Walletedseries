@@ -26,15 +26,14 @@ export function useCreateRegistration() {
         throw new Error("Failed to submit registration");
       }
 
-      return api.registrations.create.responses[201].parse(await res.json());
+      const result = await res.json();
+      return result;
     },
-    onSuccess: () => {
+    onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: [api.cohorts.list.path] });
-      toast({
-        title: "Registration Submitted!",
-        description: "We've received your application. We'll be in touch soon.",
-        variant: "default",
-      });
+      if (data.checkoutUrl) {
+        window.location.href = data.checkoutUrl;
+      }
     },
     onError: (error: Error) => {
       toast({

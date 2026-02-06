@@ -4,10 +4,8 @@ import { storage } from "./storage";
 import { api } from "@shared/routes";
 import { z } from "zod";
 import { appendRegistrationToSheet } from "./lib/google-sheets";
+import { getUncachableStripeClient, getStripePublishableKey } from "./stripeClient";
 
-// This would ideally be an environment variable or configuration
-// For this MVP, we might need the user to provide a Spreadsheet ID if they want it to work.
-// We can log a warning if it's not set.
 const GOOGLE_SHEET_ID = process.env.GOOGLE_SHEET_ID;
 
 export async function registerRoutes(
@@ -15,13 +13,11 @@ export async function registerRoutes(
   app: Express
 ): Promise<Server> {
   
-  // Cohorts List
   app.get(api.cohorts.list.path, async (req, res) => {
     const cohorts = await storage.getCohorts();
     res.json(cohorts);
   });
 
-  // Get Cohort
   app.get(api.cohorts.get.path, async (req, res) => {
     const cohort = await storage.getCohort(Number(req.params.id));
     if (!cohort) {
@@ -30,12 +26,19 @@ export async function registerRoutes(
     res.json(cohort);
   });
 
-  // Create Registration
+  app.get('/api/stripe/publishable-key', async (req, res) => {
+    try {
+      const key = await getStripePublishableKey();
+      res.json({ publishableKey: key });
+    } catch (error) {
+      res.status(500).json({ message: 'Failed to get Stripe config' });
+    }
+  });
+
   app.post(api.registrations.create.path, async (req, res) => {
     try {
       const input = api.registrations.create.input.parse(req.body);
       
-      // Check capacity first
       const cohort = await storage.getCohort(input.cohortId);
       if (!cohort) {
         return res.status(404).json({ message: "Cohort not found" });
@@ -46,26 +49,40 @@ export async function registerRoutes(
       }
 
       const registration = await storage.createRegistration(input);
-      
-      // Update seats
-      await storage.incrementCohortOccupiedSeats(input.cohortId);
+      await storage.updateRegistrationPayment(registration.id, '', 'unpaid', 'pending_payment');
 
-      // Try to sync to Google Sheets
-      if (GOOGLE_SHEET_ID) {
-          try {
-              const synced = await appendRegistrationToSheet(GOOGLE_SHEET_ID, registration);
-              if (synced) {
-                  await storage.updateRegistrationSyncStatus(registration.id, true);
-              }
-          } catch (e) {
-              console.error("Background Google Sheet sync failed:", e);
-              // Don't fail the request if sheet sync fails
-          }
-      } else {
-          console.log("GOOGLE_SHEET_ID not set, skipping sync.");
-      }
+      const stripe = await getUncachableStripeClient();
+      const baseUrl = `https://${req.get('host')}`;
 
-      res.status(201).json(registration);
+      const session = await stripe.checkout.sessions.create({
+        payment_method_types: ['card'],
+        line_items: [{
+          price_data: {
+            currency: 'usd',
+            product_data: {
+              name: 'Walleted ATL Application Fee',
+              description: `Application fee for ${cohort.name} cohort`,
+            },
+            unit_amount: 2500,
+          },
+          quantity: 1,
+        }],
+        mode: 'payment',
+        success_url: `${baseUrl}/success?session_id={CHECKOUT_SESSION_ID}`,
+        cancel_url: `${baseUrl}/apply?cancelled=true`,
+        customer_email: input.email,
+        metadata: {
+          registrationId: registration.id.toString(),
+          cohortId: input.cohortId.toString(),
+        },
+      });
+
+      await storage.updateRegistrationPayment(registration.id, session.id, 'unpaid', 'pending_payment');
+
+      res.status(201).json({ 
+        registration,
+        checkoutUrl: session.url,
+      });
     } catch (err) {
       if (err instanceof z.ZodError) {
         return res.status(400).json({
@@ -77,7 +94,56 @@ export async function registerRoutes(
     }
   });
 
-  // Seed Data Endpoint (Internal use or auto-run)
+  app.get('/api/payment/verify', async (req, res) => {
+    try {
+      const sessionId = req.query.session_id as string;
+      if (!sessionId) {
+        return res.status(400).json({ message: 'Missing session_id' });
+      }
+
+      const stripe = await getUncachableStripeClient();
+      const session = await stripe.checkout.sessions.retrieve(sessionId);
+      const registrationId = parseInt(session.metadata?.registrationId || '0');
+
+      if (!registrationId) {
+        return res.status(400).json({ message: 'Invalid session' });
+      }
+
+      const registration = await storage.getRegistration(registrationId);
+      if (!registration) {
+        return res.status(404).json({ message: 'Registration not found' });
+      }
+
+      if (registration.stripeSessionId && registration.stripeSessionId !== sessionId) {
+        return res.status(403).json({ message: 'Session mismatch' });
+      }
+
+      if (session.payment_status === 'paid' && registration.paymentStatus !== 'paid') {
+        await storage.updateRegistrationPayment(registrationId, sessionId, 'paid', 'pending');
+        await storage.incrementCohortOccupiedSeats(registration.cohortId);
+
+        if (GOOGLE_SHEET_ID) {
+          try {
+            const updatedReg = await storage.getRegistration(registrationId);
+            if (updatedReg) {
+              const synced = await appendRegistrationToSheet(GOOGLE_SHEET_ID, updatedReg);
+              if (synced) {
+                await storage.updateRegistrationSyncStatus(registrationId, true);
+              }
+            }
+          } catch (e) {
+            console.error("Background Google Sheet sync failed:", e);
+          }
+        }
+      }
+
+      return res.json({ status: registration.paymentStatus === 'paid' ? 'paid' : session.payment_status });
+    } catch (err) {
+      console.error('Payment verification error:', err);
+      return res.status(500).json({ message: 'Payment verification failed' });
+    }
+  });
+
   await seedCohorts();
 
   return httpServer;

@@ -49,6 +49,7 @@ export default function Apply() {
   const [location] = useLocation();
   const searchParams = new URLSearchParams(window.location.search);
   const preSelectedCohortId = searchParams.get("cohort");
+  const paymentCancelled = searchParams.get("cancelled") === "true";
   
   const [step, setStep] = useState(1);
   const { data: cohorts, isLoading: isLoadingCohorts } = useCohorts();
@@ -73,12 +74,7 @@ export default function Apply() {
   });
 
   const onSubmit = (data: FormValues) => {
-    createRegistration(data, {
-      onSuccess: () => {
-        // Redirect or show success state
-        window.location.href = "/success";
-      }
-    });
+    createRegistration(data);
   };
 
   const nextStep = async () => {
@@ -136,7 +132,13 @@ export default function Apply() {
       <div className="pt-32 pb-12 px-4 max-w-3xl mx-auto">
         <div className="mb-10 text-center">
           <h1 className="text-3xl md:text-4xl font-display font-bold mb-4">Vendor Application</h1>
-          <p className="text-muted-foreground">Complete the form below to apply for the next cohort.</p>
+          <p className="text-muted-foreground">Complete the form below to apply for the next cohort. A $25 application fee is required at submission.</p>
+          {paymentCancelled && (
+            <div className="mt-4 p-4 rounded-md border border-destructive/50 bg-destructive/10 text-destructive text-sm" data-testid="text-payment-cancelled">
+              <AlertCircle className="inline w-4 h-4 mr-2" />
+              Payment was cancelled. Please fill out the form and try again.
+            </div>
+          )}
         </div>
 
         {/* Progress Bar */}
@@ -753,13 +755,13 @@ export default function Apply() {
                     Next Step <ChevronRight className="w-4 h-4 ml-2" />
                   </Button>
                 ) : (
-                  <Button type="submit" disabled={isPending} className="bg-primary text-black hover:bg-primary/90 font-bold px-8">
+                  <Button type="submit" disabled={isPending} data-testid="button-submit-application" className="bg-primary text-black font-bold px-8">
                     {isPending ? (
                       <>
-                        <Loader2 className="w-4 h-4 mr-2 animate-spin" /> Submitting...
+                        <Loader2 className="w-4 h-4 mr-2 animate-spin" /> Processing...
                       </>
                     ) : (
-                      "Submit Application"
+                      "Submit & Pay $25 Application Fee"
                     )}
                   </Button>
                 )}
