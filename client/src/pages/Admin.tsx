@@ -3,7 +3,7 @@ import { loginWithGoogle, loginWithEmail, signUpWithEmail, logout, onAuthChange,
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { LogIn, LogOut, Search, Users, DollarSign, Clock, CheckCircle2, XCircle, ChevronDown, ChevronUp, Trash2, RotateCcw, Home, Mail } from "lucide-react";
+import { LogIn, LogOut, Search, Users, DollarSign, Clock, CheckCircle2, XCircle, ChevronDown, ChevronUp, Trash2, RotateCcw, Home, Mail, Download } from "lucide-react";
 import { Link } from "wouter";
 import type { Registration, Cohort } from "@shared/schema";
 import { cn } from "@/lib/utils";
@@ -12,6 +12,69 @@ type AdminData = {
   registrations: Registration[];
   cohorts: Cohort[];
 };
+
+const CSV_COLUMNS = [
+  { key: "firstName", label: "First Name" },
+  { key: "lastName", label: "Last Name" },
+  { key: "email", label: "Email" },
+  { key: "phone", label: "Phone" },
+  { key: "businessName", label: "Business Name" },
+  { key: "category", label: "Category" },
+  { key: "location", label: "Location" },
+  { key: "website", label: "Website" },
+  { key: "hasIphone", label: "Has iPhone" },
+  { key: "iphoneModel", label: "iPhone Model" },
+  { key: "comfortableWithPayments", label: "Comfortable w/ Payments" },
+  { key: "hasLlc", label: "LLC" },
+  { key: "llcState", label: "LLC State" },
+  { key: "hasEin", label: "EIN" },
+  { key: "operatingTime", label: "Operating Time" },
+  { key: "acceptsDigitalPayments", label: "Accepts Digital Payments" },
+  { key: "paymentMethods", label: "Payment Methods" },
+  { key: "hasBankAccount", label: "Bank Account" },
+  { key: "willingKyc", label: "Willing to KYC" },
+  { key: "marketAvailability", label: "Market Availability" },
+  { key: "productsToSell", label: "Products to Sell" },
+  { key: "priceRange", label: "Price Range" },
+  { key: "hasSoldBefore", label: "Has Sold Before" },
+  { key: "goals", label: "Goals" },
+  { key: "successVision", label: "Success Vision" },
+  { key: "willingToAttend", label: "Willing to Attend" },
+  { key: "communicationPref", label: "Communication Pref" },
+  { key: "accommodations", label: "Accommodations" },
+  { key: "status", label: "Status" },
+  { key: "paymentStatus", label: "Payment Status" },
+  { key: "createdAt", label: "Created At" },
+] as const;
+
+function escapeCSV(value: unknown): string {
+  if (value === null || value === undefined) return "";
+  const str = typeof value === "boolean" ? (value ? "Yes" : "No") : String(value);
+  if (str.includes(",") || str.includes('"') || str.includes("\n")) {
+    return `"${str.replace(/"/g, '""')}"`;
+  }
+  return str;
+}
+
+function buildCSV(regs: Registration[], cohortMap: Map<number, string>): string {
+  const header = ["Cohort", ...CSV_COLUMNS.map(c => c.label)].join(",");
+  const rows = regs.map(reg => {
+    const cohort = cohortMap.get(reg.cohortId) || "";
+    const values = CSV_COLUMNS.map(col => escapeCSV((reg as any)[col.key]));
+    return [escapeCSV(cohort), ...values].join(",");
+  });
+  return [header, ...rows].join("\n");
+}
+
+function downloadCSV(content: string, filename: string) {
+  const blob = new Blob([content], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(url);
+}
 
 function LoginScreen({ onLogin }: { onLogin: () => void }) {
   const [loading, setLoading] = useState(false);
@@ -144,9 +207,10 @@ function LoginScreen({ onLogin }: { onLogin: () => void }) {
   );
 }
 
-function RegistrationRow({ reg, cohortName, onTrash, onRestore, isTrashed }: { 
+function RegistrationRow({ reg, cohortName, cohortMap, onTrash, onRestore, isTrashed }: { 
   reg: Registration; 
   cohortName: string;
+  cohortMap: Map<number, string>;
   onTrash?: (id: number) => void;
   onRestore?: (id: number) => void;
   isTrashed?: boolean;
@@ -259,13 +323,26 @@ function RegistrationRow({ reg, cohortName, onTrash, onRestore, isTrashed }: {
             </DetailSection>
           </div>
 
-          <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground pt-2 border-t border-white/5">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground pt-2 border-t border-white/5">
             <span>ID: {reg.id}</span>
             <span>Payment: {reg.paymentStatus || "unpaid"}</span>
             <span>Stripe Session: {reg.stripeSessionId || "—"}</span>
             <span>Synced to Sheets: {reg.syncedToSheets ? "Yes" : "No"}</span>
             {reg.createdAt && <span>Created: {new Date(reg.createdAt).toLocaleDateString()}</span>}
             {isTrashed && reg.deletedAt && <span>Trashed: {new Date(reg.deletedAt).toLocaleDateString()}</span>}
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={(e) => {
+                e.stopPropagation();
+                const csv = buildCSV([reg], cohortMap);
+                downloadCSV(csv, `${reg.firstName}_${reg.lastName}_submission.csv`);
+              }}
+              data-testid={`button-download-${reg.id}`}
+            >
+              <Download className="w-3 h-3 mr-1" />
+              Download CSV
+            </Button>
           </div>
         </div>
       )}
@@ -510,9 +587,24 @@ export default function Admin() {
                 Trash {trashCount > 0 && `(${trashCount})`}
               </Button>
             </div>
-            <Button variant="outline" size="sm" onClick={fetchData} disabled={loading} data-testid="button-refresh">
-              {loading ? "Loading..." : "Refresh"}
-            </Button>
+            <div className="flex items-center gap-2 flex-wrap">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  const csv = buildCSV(filtered, cohortMap);
+                  downloadCSV(csv, `walleted_atl_${activeTab}_all.csv`);
+                }}
+                disabled={loading || filtered.length === 0}
+                data-testid="button-export-all"
+              >
+                <Download className="w-4 h-4 mr-1" />
+                Export All ({filtered.length})
+              </Button>
+              <Button variant="outline" size="sm" onClick={fetchData} disabled={loading} data-testid="button-refresh">
+                {loading ? "Loading..." : "Refresh"}
+              </Button>
+            </div>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="flex flex-wrap gap-3">
@@ -576,9 +668,25 @@ export default function Admin() {
                           <span className="text-xs bg-red-500/10 text-red-400 px-2 py-0.5 rounded-md font-mono">FULL</span>
                         )}
                       </div>
-                      <span className="text-xs text-muted-foreground">
-                        {groupRegs.filter(r => r.paymentStatus === "paid").length} paid
-                      </span>
+                      <div className="flex items-center gap-3">
+                        <span className="text-xs text-muted-foreground">
+                          {groupRegs.filter(r => r.paymentStatus === "paid").length} paid
+                        </span>
+                        {groupRegs.length > 0 && (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => {
+                              const csv = buildCSV(groupRegs, cohortMap);
+                              downloadCSV(csv, `walleted_atl_${cohort.name.replace(/\s+/g, "_")}.csv`);
+                            }}
+                            data-testid={`button-export-cohort-${cohort.id}`}
+                          >
+                            <Download className="w-3 h-3 mr-1" />
+                            Export
+                          </Button>
+                        )}
+                      </div>
                     </div>
                     {groupRegs.length === 0 ? (
                       <p className="text-sm text-muted-foreground py-4 pl-2">No submissions for this cohort.</p>
@@ -589,6 +697,7 @@ export default function Admin() {
                             key={reg.id}
                             reg={reg}
                             cohortName={cohort.name}
+                            cohortMap={cohortMap}
                             onTrash={activeTab === "submissions" ? handleTrash : undefined}
                             onRestore={activeTab === "trash" ? handleRestore : undefined}
                             isTrashed={activeTab === "trash"}
