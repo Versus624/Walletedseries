@@ -3,7 +3,8 @@ import { loginWithGoogle, logout, onAuthChange, getIdToken, type User } from "@/
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { LogIn, LogOut, Search, Users, DollarSign, Clock, CheckCircle2, XCircle, ChevronDown, ChevronUp, Trash2, RotateCcw } from "lucide-react";
+import { LogIn, LogOut, Search, Users, DollarSign, Clock, CheckCircle2, XCircle, ChevronDown, ChevronUp, Trash2, RotateCcw, Home } from "lucide-react";
+import { Link } from "wouter";
 import type { Registration, Cohort } from "@shared/schema";
 import { cn } from "@/lib/utils";
 
@@ -331,6 +332,12 @@ export default function Admin() {
             <span className="text-xs bg-primary/10 text-primary px-2 py-0.5 rounded-md font-mono">ADMIN</span>
           </div>
           <div className="flex items-center gap-3">
+            <Link href="/">
+              <Button variant="ghost" size="sm" data-testid="button-admin-home">
+                <Home className="w-4 h-4 mr-1.5" />
+                Home
+              </Button>
+            </Link>
             <span className="text-sm text-muted-foreground hidden sm:inline">{user.email}</span>
             <Button variant="ghost" size="sm" onClick={() => logout()} data-testid="button-admin-logout">
               <LogOut className="w-4 h-4" />
