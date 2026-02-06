@@ -1,11 +1,18 @@
 import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
-import { Menu, X, LogIn } from "lucide-react";
-import { useState } from "react";
+import { Menu, X, LogIn, LayoutDashboard } from "lucide-react";
+import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+import { onAuthChange, type User } from "@/lib/firebase";
 
 export function Navigation() {
   const [isOpen, setIsOpen] = useState(false);
+  const [user, setUser] = useState<User | null>(null);
+
+  useEffect(() => {
+    const unsub = onAuthChange((u) => setUser(u));
+    return unsub;
+  }, []);
 
   return (
     <nav className="fixed w-full z-50 bg-background/80 backdrop-blur-md border-b border-white/5" data-testid="nav-main">
@@ -29,8 +36,17 @@ export function Navigation() {
             </Link>
             <Link href="/admin">
               <Button variant="ghost" size="sm" data-testid="button-nav-login">
-                <LogIn className="w-4 h-4 mr-1.5" />
-                Login
+                {user ? (
+                  <>
+                    <LayoutDashboard className="w-4 h-4 mr-1.5" />
+                    Dashboard
+                  </>
+                ) : (
+                  <>
+                    <LogIn className="w-4 h-4 mr-1.5" />
+                    Login
+                  </>
+                )}
               </Button>
             </Link>
           </div>
@@ -66,8 +82,17 @@ export function Navigation() {
               </Link>
               <Link href="/admin">
                 <Button variant="ghost" className="w-full mt-2" data-testid="button-mobile-login">
-                  <LogIn className="w-4 h-4 mr-1.5" />
-                  Login
+                  {user ? (
+                    <>
+                      <LayoutDashboard className="w-4 h-4 mr-1.5" />
+                      Dashboard
+                    </>
+                  ) : (
+                    <>
+                      <LogIn className="w-4 h-4 mr-1.5" />
+                      Login
+                    </>
+                  )}
                 </Button>
               </Link>
             </div>
