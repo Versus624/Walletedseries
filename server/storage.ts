@@ -93,15 +93,40 @@ export class DatabaseStorage implements IStorage {
   }
 
   async softDeleteRegistration(id: number): Promise<void> {
+    const [reg] = await db.select().from(registrations).where(eq(registrations.id, id));
+    if (!reg) return;
+
     await db.update(registrations)
       .set({ deletedAt: new Date() })
       .where(eq(registrations.id, id));
+
+    if (reg.paymentStatus === "paid") {
+      await db.update(cohorts)
+        .set({ occupiedSeats: sql`occupied_seats - 1`, isFull: false })
+        .where(eq(cohorts.id, reg.cohortId));
+    }
   }
 
   async restoreRegistration(id: number): Promise<void> {
+    const [reg] = await db.select().from(registrations).where(eq(registrations.id, id));
+    if (!reg) return;
+
     await db.update(registrations)
       .set({ deletedAt: null })
       .where(eq(registrations.id, id));
+
+    if (reg.paymentStatus === "paid") {
+      const [cohort] = await db.select().from(cohorts).where(eq(cohorts.id, reg.cohortId));
+      if (cohort) {
+        const newOccupied = cohort.occupiedSeats + 1;
+        await db.update(cohorts)
+          .set({
+            occupiedSeats: newOccupied,
+            isFull: newOccupied >= cohort.totalSeats,
+          })
+          .where(eq(cohorts.id, reg.cohortId));
+      }
+    }
   }
 
   async getTrashedRegistrations(): Promise<Registration[]> {
