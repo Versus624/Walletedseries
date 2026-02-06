@@ -76,13 +76,13 @@ export async function appendRegistrationToSheet(spreadsheetId: string, registrat
         registration.email,
         registration.phone,
         registration.location,
-        registration.website || "",
+        registration.website,
         registration.category,
         registration.hasIphone ? "Yes" : "No",
         registration.iphoneModel,
         registration.comfortableWithPayments,
         registration.hasLlc,
-        registration.llcState || "",
+        registration.llcState,
         registration.hasEin,
         registration.operatingTime,
         registration.acceptsDigitalPayments,
@@ -98,7 +98,7 @@ export async function appendRegistrationToSheet(spreadsheetId: string, registrat
         registration.willingToAttend ? "Yes" : "No",
         registration.communicationPref,
         registration.consentUpdates ? "Yes" : "No",
-        registration.accommodations || ""
+        registration.accommodations
     ];
 
     await sheets.spreadsheets.values.append({

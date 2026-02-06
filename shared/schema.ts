@@ -27,7 +27,7 @@ export const registrations = pgTable("registrations", {
   email: text("email").notNull(),
   phone: text("phone").notNull(),
   location: text("location").notNull(), // City and State
-  website: text("website"),
+  website: text("website").notNull(),
   category: text("category").notNull(), // Food, beverage, retail, art, services, other
 
   // Section 2: iPhone Requirement
@@ -37,7 +37,7 @@ export const registrations = pgTable("registrations", {
 
   // Section 3: Business Structure
   hasLlc: text("has_llc").notNull(), // Yes, No, In progress
-  llcState: text("llc_state"),
+  llcState: text("llc_state").notNull(),
   hasEin: text("has_ein").notNull(), // Yes, No, In progress
 
   // Section 4: Operations
@@ -63,7 +63,7 @@ export const registrations = pgTable("registrations", {
   // Section 8: Communication
   communicationPref: text("communication_pref").notNull(),
   consentUpdates: boolean("consent_updates").notNull().default(false),
-  accommodations: text("accommodations"),
+  accommodations: text("accommodations").notNull(),
 
   status: text("status").notNull().default("pending"), // pending, approved, rejected
   syncedToSheets: boolean("synced_to_sheets").default(false),

@@ -86,12 +86,12 @@ export default function Apply() {
     let fieldsToValidate: any[] = [];
     
     switch(step) {
-      case 1: fieldsToValidate = ['cohortId', 'businessName', 'firstName', 'lastName', 'email', 'phone', 'location', 'category']; break;
+      case 1: fieldsToValidate = ['cohortId', 'businessName', 'firstName', 'lastName', 'email', 'phone', 'location', 'website', 'category']; break;
       case 2: fieldsToValidate = ['hasIphone', 'iphoneModel', 'comfortableWithPayments']; break;
-      case 3: fieldsToValidate = ['hasLlc', 'hasEin', 'hasBankAccount', 'willingKyc']; break;
+      case 3: fieldsToValidate = ['hasLlc', 'llcState', 'hasEin', 'hasBankAccount', 'willingKyc']; break;
       case 4: fieldsToValidate = ['operatingTime', 'acceptsDigitalPayments', 'paymentMethods']; break;
       case 5: fieldsToValidate = ['marketAvailability', 'productsToSell', 'priceRange', 'hasSoldBefore']; break;
-      case 6: fieldsToValidate = ['goals', 'successVision', 'willingToAttend', 'communicationPref']; break;
+      case 6: fieldsToValidate = ['goals', 'successVision', 'willingToAttend', 'communicationPref', 'accommodations', 'consentUpdates']; break;
     }
 
     const isValid = await form.trigger(fieldsToValidate);
@@ -685,6 +685,8 @@ export default function Apply() {
                         )}
                       />
 
+                      {renderInput("accommodations", "Any Accommodations or Special Needs?", "Let us know how we can support you")}
+
                       <FormField
                         control={form.control}
                         name="willingToAttend"
@@ -700,6 +702,28 @@ export default function Apply() {
                               <FormLabel className="text-white">Attendance Commitment</FormLabel>
                               <FormDescription>
                                 I understand that regular attendance (80%+) is required to graduate.
+                              </FormDescription>
+                            </div>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+
+                      <FormField
+                        control={form.control}
+                        name="consentUpdates"
+                        render={({ field }) => (
+                          <FormItem className="flex flex-row items-start space-x-3 space-y-0 mt-4">
+                            <FormControl>
+                              <Checkbox
+                                checked={field.value}
+                                onCheckedChange={field.onChange}
+                              />
+                            </FormControl>
+                            <div className="space-y-1 leading-none">
+                              <FormLabel className="text-white">Consent to Updates</FormLabel>
+                              <FormDescription>
+                                I consent to receive program updates and communications.
                               </FormDescription>
                             </div>
                             <FormMessage />
