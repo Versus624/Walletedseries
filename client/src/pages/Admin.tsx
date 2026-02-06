@@ -1,9 +1,9 @@
 import { useState, useEffect } from "react";
-import { loginWithGoogle, logout, onAuthChange, getIdToken, type User } from "@/lib/firebase";
+import { loginWithGoogle, loginWithEmail, signUpWithEmail, logout, onAuthChange, getIdToken, type User } from "@/lib/firebase";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { LogIn, LogOut, Search, Users, DollarSign, Clock, CheckCircle2, XCircle, ChevronDown, ChevronUp, Trash2, RotateCcw, Home } from "lucide-react";
+import { LogIn, LogOut, Search, Users, DollarSign, Clock, CheckCircle2, XCircle, ChevronDown, ChevronUp, Trash2, RotateCcw, Home, Mail } from "lucide-react";
 import { Link } from "wouter";
 import type { Registration, Cohort } from "@shared/schema";
 import { cn } from "@/lib/utils";
@@ -16,8 +16,11 @@ type AdminData = {
 function LoginScreen({ onLogin }: { onLogin: () => void }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [isSignUp, setIsSignUp] = useState(false);
 
-  const handleLogin = async () => {
+  const handleGoogleLogin = async () => {
     setLoading(true);
     setError("");
     try {
@@ -25,6 +28,41 @@ function LoginScreen({ onLogin }: { onLogin: () => void }) {
       onLogin();
     } catch (err: any) {
       setError(err.message || "Login failed");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleEmailSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!email || !password) {
+      setError("Please enter both email and password.");
+      return;
+    }
+    if (password.length < 6) {
+      setError("Password must be at least 6 characters.");
+      return;
+    }
+    setLoading(true);
+    setError("");
+    try {
+      if (isSignUp) {
+        await signUpWithEmail(email, password);
+      } else {
+        await loginWithEmail(email, password);
+      }
+      onLogin();
+    } catch (err: any) {
+      const code = err.code || "";
+      if (code === "auth/user-not-found" || code === "auth/invalid-credential") {
+        setError("Invalid email or password.");
+      } else if (code === "auth/email-already-in-use") {
+        setError("An account with this email already exists. Try signing in.");
+      } else if (code === "auth/weak-password") {
+        setError("Password must be at least 6 characters.");
+      } else {
+        setError(err.message || "Authentication failed");
+      }
     } finally {
       setLoading(false);
     }
@@ -40,9 +78,51 @@ function LoginScreen({ onLogin }: { onLogin: () => void }) {
           <p className="text-sm text-muted-foreground mt-2">Admin Dashboard</p>
         </CardHeader>
         <CardContent className="space-y-4">
+          <form onSubmit={handleEmailSubmit} className="space-y-3">
+            <Input
+              type="email"
+              placeholder="Email address"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              data-testid="input-login-email"
+            />
+            <Input
+              type="password"
+              placeholder="Password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              data-testid="input-login-password"
+            />
+            <Button
+              type="submit"
+              disabled={loading}
+              className="w-full"
+              data-testid="button-email-login"
+            >
+              <Mail className="w-4 h-4 mr-2" />
+              {loading ? "Please wait..." : isSignUp ? "Sign Up" : "Sign In"}
+            </Button>
+          </form>
+          <button
+            type="button"
+            onClick={() => { setIsSignUp(!isSignUp); setError(""); }}
+            className="w-full text-xs text-muted-foreground hover:text-primary transition-colors"
+            data-testid="button-toggle-signup"
+          >
+            {isSignUp ? "Already have an account? Sign in" : "Need an account? Sign up"}
+          </button>
+          <div className="relative my-2">
+            <div className="absolute inset-0 flex items-center">
+              <span className="w-full border-t border-white/10" />
+            </div>
+            <div className="relative flex justify-center text-xs uppercase">
+              <span className="bg-card px-2 text-muted-foreground">or</span>
+            </div>
+          </div>
           <Button
-            onClick={handleLogin}
+            onClick={handleGoogleLogin}
             disabled={loading}
+            variant="outline"
             className="w-full"
             data-testid="button-admin-login"
           >
