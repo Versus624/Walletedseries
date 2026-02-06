@@ -22,7 +22,8 @@ export const registrations = pgTable("registrations", {
   
   // Section 1: Basic Business Info
   businessName: text("business_name").notNull(),
-  contactName: text("contact_name").notNull(),
+  firstName: text("first_name").notNull(),
+  lastName: text("last_name").notNull(),
   email: text("email").notNull(),
   phone: text("phone").notNull(),
   location: text("location").notNull(), // City and State

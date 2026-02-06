@@ -86,7 +86,7 @@ export default function Apply() {
     let fieldsToValidate: any[] = [];
     
     switch(step) {
-      case 1: fieldsToValidate = ['cohortId', 'businessName', 'contactName', 'email', 'phone', 'location', 'category']; break;
+      case 1: fieldsToValidate = ['cohortId', 'businessName', 'firstName', 'lastName', 'email', 'phone', 'location', 'category']; break;
       case 2: fieldsToValidate = ['hasIphone', 'iphoneModel', 'comfortableWithPayments']; break;
       case 3: fieldsToValidate = ['hasLlc', 'hasEin', 'hasBankAccount', 'willingKyc']; break;
       case 4: fieldsToValidate = ['operatingTime', 'acceptsDigitalPayments', 'paymentMethods']; break;
@@ -208,7 +208,10 @@ export default function Apply() {
                       />
                       
                       {renderInput("businessName", "Business Name", "Your legal or operating name")}
-                      {renderInput("contactName", "Contact Name", "Who should we talk to?")}
+                      <div className="grid grid-cols-2 gap-4">
+                        {renderInput("firstName", "First Name", "Your first name")}
+                        {renderInput("lastName", "Last Name", "Your last name")}
+                      </div>
                       
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         {renderInput("email", "Email Address", "hello@example.com", "email")}
