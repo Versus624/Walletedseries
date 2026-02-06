@@ -52,6 +52,12 @@ function LoginScreen({ onLogin }: { onLogin: () => void }) {
           {error && (
             <p className="text-sm text-destructive text-center" data-testid="text-login-error">{error}</p>
           )}
+          <Link href="/">
+            <Button variant="ghost" className="w-full" data-testid="button-login-home">
+              <Home className="w-4 h-4 mr-2" />
+              Back to Home
+            </Button>
+          </Link>
         </CardContent>
       </Card>
     </div>
