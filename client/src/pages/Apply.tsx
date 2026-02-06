@@ -239,6 +239,9 @@ export default function Apply() {
                                 <SelectItem value="Food">Food & Beverage</SelectItem>
                                 <SelectItem value="Retail">Retail & Goods</SelectItem>
                                 <SelectItem value="Art">Art & Creative</SelectItem>
+                                <SelectItem value="Fashion">Fashion / Vintage Clothing</SelectItem>
+                                <SelectItem value="Beauty">Beauty Products</SelectItem>
+                                <SelectItem value="Accessories">Accessories</SelectItem>
                                 <SelectItem value="Services">Services</SelectItem>
                                 <SelectItem value="Other">Other</SelectItem>
                               </SelectContent>
