@@ -315,7 +315,7 @@ export default function Admin() {
   const groupedByCohort = sortedCohorts.map(cohort => ({
     cohort,
     registrations: filtered.filter(r => r.cohortId === cohort.id),
-  })).filter(group => filterCohort !== "all" ? true : group.registrations.length > 0 || activeTab === "submissions");
+  }));
 
   const totalPaid = (data?.registrations || []).filter(r => r.paymentStatus === "paid").length;
   const totalPending = (data?.registrations || []).filter(r => r.status === "pending_payment").length;
