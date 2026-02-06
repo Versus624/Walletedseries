@@ -298,6 +298,7 @@ export default function Admin() {
   }
 
   const cohortMap = new Map(data?.cohorts.map(c => [c.id, c.name]) || []);
+  const sortedCohorts = [...(data?.cohorts || [])].sort((a, b) => a.month - b.month);
   const currentData = activeTab === "submissions" ? data : trashData;
 
   const filtered = (currentData?.registrations || []).filter(reg => {
@@ -309,6 +310,11 @@ export default function Admin() {
     const matchesStatus = filterStatus === "all" || reg.status === filterStatus;
     return matchesSearch && matchesCohort && matchesStatus;
   });
+
+  const groupedByCohort = sortedCohorts.map(cohort => ({
+    cohort,
+    registrations: filtered.filter(r => r.cohortId === cohort.id),
+  })).filter(group => filterCohort !== "all" ? true : group.registrations.length > 0 || activeTab === "submissions");
 
   const totalPaid = (data?.registrations || []).filter(r => r.paymentStatus === "paid").length;
   const totalPending = (data?.registrations || []).filter(r => r.status === "pending_payment").length;
@@ -464,16 +470,40 @@ export default function Admin() {
                   : (data?.registrations.length === 0 ? "No registrations yet." : "No results match your filters.")}
               </p>
             ) : (
-              <div className="space-y-2">
-                {filtered.map(reg => (
-                  <RegistrationRow
-                    key={reg.id}
-                    reg={reg}
-                    cohortName={cohortMap.get(reg.cohortId) || `Cohort ${reg.cohortId}`}
-                    onTrash={activeTab === "submissions" ? handleTrash : undefined}
-                    onRestore={activeTab === "trash" ? handleRestore : undefined}
-                    isTrashed={activeTab === "trash"}
-                  />
+              <div className="space-y-6">
+                {groupedByCohort.map(({ cohort, registrations: groupRegs }) => (
+                  <div key={cohort.id} data-testid={`cohort-group-${cohort.id}`}>
+                    <div className="flex items-center justify-between gap-4 mb-3 pb-2 border-b border-white/10">
+                      <div className="flex items-center gap-3 flex-wrap">
+                        <h3 className="text-sm font-bold text-foreground">{cohort.name}</h3>
+                        <span className="text-xs text-muted-foreground font-mono">
+                          {groupRegs.length} / {cohort.totalSeats} seats
+                        </span>
+                        {cohort.isFull && (
+                          <span className="text-xs bg-red-500/10 text-red-400 px-2 py-0.5 rounded-md font-mono">FULL</span>
+                        )}
+                      </div>
+                      <span className="text-xs text-muted-foreground">
+                        {groupRegs.filter(r => r.paymentStatus === "paid").length} paid
+                      </span>
+                    </div>
+                    {groupRegs.length === 0 ? (
+                      <p className="text-sm text-muted-foreground py-4 pl-2">No submissions for this cohort.</p>
+                    ) : (
+                      <div className="space-y-2">
+                        {groupRegs.map(reg => (
+                          <RegistrationRow
+                            key={reg.id}
+                            reg={reg}
+                            cohortName={cohort.name}
+                            onTrash={activeTab === "submissions" ? handleTrash : undefined}
+                            onRestore={activeTab === "trash" ? handleRestore : undefined}
+                            isTrashed={activeTab === "trash"}
+                          />
+                        ))}
+                      </div>
+                    )}
+                  </div>
                 ))}
               </div>
             )}
