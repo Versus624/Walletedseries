@@ -70,6 +70,7 @@ export const registrations = pgTable("registrations", {
   paymentStatus: text("payment_status").default("unpaid"), // unpaid, paid
   syncedToSheets: boolean("synced_to_sheets").default(false),
   createdAt: timestamp("created_at").defaultNow(),
+  deletedAt: timestamp("deleted_at"),
 });
 
 // === SCHEMAS ===
@@ -86,7 +87,8 @@ export const insertRegistrationSchema = createInsertSchema(registrations).omit({
   stripeSessionId: true,
   paymentStatus: true,
   syncedToSheets: true, 
-  createdAt: true 
+  createdAt: true,
+  deletedAt: true,
 });
 
 // === EXPLICIT TYPES ===

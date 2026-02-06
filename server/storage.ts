@@ -7,7 +7,7 @@ import {
   type Registration,
   type InsertRegistration,
 } from "@shared/schema";
-import { eq, sql } from "drizzle-orm";
+import { eq, sql, isNull, isNotNull } from "drizzle-orm";
 
 export interface IStorage {
   getCohorts(): Promise<Cohort[]>;
@@ -20,6 +20,9 @@ export interface IStorage {
   updateRegistrationPayment(id: number, stripeSessionId: string, paymentStatus: string, status: string): Promise<void>;
   updateRegistrationSyncStatus(id: number, synced: boolean): Promise<void>;
   incrementCohortOccupiedSeats(cohortId: number): Promise<void>;
+  softDeleteRegistration(id: number): Promise<void>;
+  restoreRegistration(id: number): Promise<void>;
+  getTrashedRegistrations(): Promise<Registration[]>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -54,7 +57,7 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getRegistrations(): Promise<Registration[]> {
-    return await db.select().from(registrations).orderBy(registrations.id);
+    return await db.select().from(registrations).where(isNull(registrations.deletedAt)).orderBy(registrations.id);
   }
 
   async getRegistrationByStripeSession(sessionId: string): Promise<Registration | undefined> {
@@ -75,7 +78,6 @@ export class DatabaseStorage implements IStorage {
   }
 
   async incrementCohortOccupiedSeats(cohortId: number): Promise<void> {
-    // This is a simple increment. In a real high-concurrency app, we might need transactions.
     const cohort = await this.getCohort(cohortId);
     if (cohort && cohort.occupiedSeats < cohort.totalSeats) {
         const newOccupied = cohort.occupiedSeats + 1;
@@ -88,6 +90,22 @@ export class DatabaseStorage implements IStorage {
             })
             .where(eq(cohorts.id, cohortId));
     }
+  }
+
+  async softDeleteRegistration(id: number): Promise<void> {
+    await db.update(registrations)
+      .set({ deletedAt: new Date() })
+      .where(eq(registrations.id, id));
+  }
+
+  async restoreRegistration(id: number): Promise<void> {
+    await db.update(registrations)
+      .set({ deletedAt: null })
+      .where(eq(registrations.id, id));
+  }
+
+  async getTrashedRegistrations(): Promise<Registration[]> {
+    return await db.select().from(registrations).where(isNotNull(registrations.deletedAt)).orderBy(registrations.id);
   }
 }
 

@@ -187,6 +187,31 @@ export async function registerRoutes(
     res.json({ registrations: allRegistrations, cohorts: allCohorts });
   });
 
+  app.get('/api/admin/trash', async (req, res) => {
+    if (!(await verifyAdmin(req, res))) return;
+    const trashed = await storage.getTrashedRegistrations();
+    const allCohorts = await storage.getCohorts();
+    res.json({ registrations: trashed, cohorts: allCohorts });
+  });
+
+  app.post('/api/admin/registrations/:id/trash', async (req, res) => {
+    if (!(await verifyAdmin(req, res))) return;
+    const id = parseInt(req.params.id);
+    const reg = await storage.getRegistration(id);
+    if (!reg) return res.status(404).json({ message: 'Registration not found' });
+    await storage.softDeleteRegistration(id);
+    res.json({ message: 'Moved to trash' });
+  });
+
+  app.post('/api/admin/registrations/:id/restore', async (req, res) => {
+    if (!(await verifyAdmin(req, res))) return;
+    const id = parseInt(req.params.id);
+    const reg = await storage.getRegistration(id);
+    if (!reg) return res.status(404).json({ message: 'Registration not found' });
+    await storage.restoreRegistration(id);
+    res.json({ message: 'Restored from trash' });
+  });
+
   await seedCohorts();
 
   return httpServer;

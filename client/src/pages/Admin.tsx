@@ -3,7 +3,7 @@ import { loginWithGoogle, logout, onAuthChange, getIdToken, type User } from "@/
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { LogIn, LogOut, Search, Users, DollarSign, Clock, CheckCircle2, XCircle, ChevronDown, ChevronUp } from "lucide-react";
+import { LogIn, LogOut, Search, Users, DollarSign, Clock, CheckCircle2, XCircle, ChevronDown, ChevronUp, Trash2, RotateCcw } from "lucide-react";
 import type { Registration, Cohort } from "@shared/schema";
 import { cn } from "@/lib/utils";
 
@@ -57,8 +57,15 @@ function LoginScreen({ onLogin }: { onLogin: () => void }) {
   );
 }
 
-function RegistrationRow({ reg, cohortName }: { reg: Registration; cohortName: string }) {
+function RegistrationRow({ reg, cohortName, onTrash, onRestore, isTrashed }: { 
+  reg: Registration; 
+  cohortName: string;
+  onTrash?: (id: number) => void;
+  onRestore?: (id: number) => void;
+  isTrashed?: boolean;
+}) {
   const [expanded, setExpanded] = useState(false);
+  const [actionLoading, setActionLoading] = useState(false);
 
   const statusColor = {
     paid: "text-green-400",
@@ -69,6 +76,20 @@ function RegistrationRow({ reg, cohortName }: { reg: Registration; cohortName: s
   }[reg.status] || "text-muted-foreground";
 
   const paymentColor = reg.paymentStatus === "paid" ? "text-green-400" : "text-yellow-400";
+
+  const handleAction = async (e: React.MouseEvent) => {
+    e.stopPropagation();
+    setActionLoading(true);
+    try {
+      if (isTrashed && onRestore) {
+        await onRestore(reg.id);
+      } else if (onTrash) {
+        await onTrash(reg.id);
+      }
+    } finally {
+      setActionLoading(false);
+    }
+  };
 
   return (
     <div className="border border-white/10 rounded-md overflow-visible" data-testid={`card-registration-${reg.id}`}>
@@ -84,7 +105,22 @@ function RegistrationRow({ reg, cohortName }: { reg: Registration; cohortName: s
           <span className={cn("text-xs font-mono", statusColor)}>{reg.status}</span>
           <span className={cn("text-xs font-mono", paymentColor)}>{reg.paymentStatus || "unpaid"}</span>
         </div>
-        {expanded ? <ChevronUp className="w-4 h-4 text-muted-foreground flex-shrink-0" /> : <ChevronDown className="w-4 h-4 text-muted-foreground flex-shrink-0" />}
+        <div className="flex items-center gap-2 flex-shrink-0">
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={handleAction}
+            disabled={actionLoading}
+            data-testid={isTrashed ? `button-restore-${reg.id}` : `button-trash-${reg.id}`}
+          >
+            {isTrashed ? (
+              <RotateCcw className="w-4 h-4 text-green-400" />
+            ) : (
+              <Trash2 className="w-4 h-4 text-muted-foreground" />
+            )}
+          </Button>
+          {expanded ? <ChevronUp className="w-4 h-4 text-muted-foreground" /> : <ChevronDown className="w-4 h-4 text-muted-foreground" />}
+        </div>
       </button>
 
       {expanded && (
@@ -142,6 +178,7 @@ function RegistrationRow({ reg, cohortName }: { reg: Registration; cohortName: s
             <span>Stripe Session: {reg.stripeSessionId || "—"}</span>
             <span>Synced to Sheets: {reg.syncedToSheets ? "Yes" : "No"}</span>
             {reg.createdAt && <span>Created: {new Date(reg.createdAt).toLocaleDateString()}</span>}
+            {isTrashed && reg.deletedAt && <span>Trashed: {new Date(reg.deletedAt).toLocaleDateString()}</span>}
           </div>
         </div>
       )}
@@ -171,11 +208,13 @@ export default function Admin() {
   const [user, setUser] = useState<User | null>(null);
   const [authReady, setAuthReady] = useState(false);
   const [data, setData] = useState<AdminData | null>(null);
+  const [trashData, setTrashData] = useState<AdminData | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [search, setSearch] = useState("");
   const [filterCohort, setFilterCohort] = useState<string>("all");
   const [filterStatus, setFilterStatus] = useState<string>("all");
+  const [activeTab, setActiveTab] = useState<"submissions" | "trash">("submissions");
 
   useEffect(() => {
     const unsub = onAuthChange((u) => {
@@ -189,23 +228,60 @@ export default function Admin() {
     if (user) fetchData();
   }, [user]);
 
+  const getToken = async () => {
+    const token = await getIdToken();
+    return token;
+  };
+
   const fetchData = async () => {
     setLoading(true);
     setError("");
     try {
-      const token = await getIdToken();
-      const res = await fetch("/api/admin/registrations", {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      if (!res.ok) {
-        if (res.status === 403) throw new Error("Access denied. Your account is not authorized as admin.");
+      const token = await getToken();
+      const [mainRes, trashRes] = await Promise.all([
+        fetch("/api/admin/registrations", { headers: { Authorization: `Bearer ${token}` } }),
+        fetch("/api/admin/trash", { headers: { Authorization: `Bearer ${token}` } }),
+      ]);
+      if (!mainRes.ok) {
+        if (mainRes.status === 403) throw new Error("Access denied. Your account is not authorized as admin.");
         throw new Error("Failed to load data");
       }
-      setData(await res.json());
+      setData(await mainRes.json());
+      if (trashRes.ok) {
+        setTrashData(await trashRes.json());
+      }
     } catch (err: any) {
       setError(err.message);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleTrash = async (id: number) => {
+    try {
+      const token = await getToken();
+      const res = await fetch(`/api/admin/registrations/${id}/trash`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!res.ok) throw new Error("Failed to move to trash");
+      await fetchData();
+    } catch (err: any) {
+      setError(err.message);
+    }
+  };
+
+  const handleRestore = async (id: number) => {
+    try {
+      const token = await getToken();
+      const res = await fetch(`/api/admin/registrations/${id}/restore`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!res.ok) throw new Error("Failed to restore");
+      await fetchData();
+    } catch (err: any) {
+      setError(err.message);
     }
   };
 
@@ -222,8 +298,9 @@ export default function Admin() {
   }
 
   const cohortMap = new Map(data?.cohorts.map(c => [c.id, c.name]) || []);
+  const currentData = activeTab === "submissions" ? data : trashData;
 
-  const filtered = (data?.registrations || []).filter(reg => {
+  const filtered = (currentData?.registrations || []).filter(reg => {
     const matchesSearch = search === "" || [
       reg.firstName, reg.lastName, reg.email, reg.businessName, reg.phone
     ].some(f => f?.toLowerCase().includes(search.toLowerCase()));
@@ -235,6 +312,7 @@ export default function Admin() {
 
   const totalPaid = (data?.registrations || []).filter(r => r.paymentStatus === "paid").length;
   const totalPending = (data?.registrations || []).filter(r => r.status === "pending_payment").length;
+  const trashCount = trashData?.registrations.length || 0;
 
   return (
     <div className="min-h-screen bg-background">
@@ -301,12 +379,12 @@ export default function Admin() {
           </Card>
           <Card className="bg-card border-white/10">
             <CardContent className="p-4 flex items-center gap-3">
-              <div className="p-2 rounded-md bg-blue-500/10">
-                <CheckCircle2 className="w-5 h-5 text-blue-400" />
+              <div className="p-2 rounded-md bg-red-500/10">
+                <Trash2 className="w-5 h-5 text-red-400" />
               </div>
               <div>
-                <p className="text-2xl font-bold" data-testid="text-cohort-count">{data?.cohorts.length || 0}</p>
-                <p className="text-xs text-muted-foreground">Active Cohorts</p>
+                <p className="text-2xl font-bold" data-testid="text-trash-count">{trashCount}</p>
+                <p className="text-xs text-muted-foreground">In Trash</p>
               </div>
             </CardContent>
           </Card>
@@ -314,7 +392,25 @@ export default function Admin() {
 
         <Card className="bg-card border-white/10">
           <CardHeader className="flex flex-row items-center justify-between gap-4 flex-wrap pb-4">
-            <CardTitle className="text-lg">Submissions</CardTitle>
+            <div className="flex items-center gap-2">
+              <Button
+                variant={activeTab === "submissions" ? "default" : "ghost"}
+                size="sm"
+                onClick={() => setActiveTab("submissions")}
+                data-testid="button-tab-submissions"
+              >
+                Submissions
+              </Button>
+              <Button
+                variant={activeTab === "trash" ? "default" : "ghost"}
+                size="sm"
+                onClick={() => setActiveTab("trash")}
+                data-testid="button-tab-trash"
+              >
+                <Trash2 className="w-4 h-4 mr-1" />
+                Trash {trashCount > 0 && `(${trashCount})`}
+              </Button>
+            </div>
             <Button variant="outline" size="sm" onClick={fetchData} disabled={loading} data-testid="button-refresh">
               {loading ? "Loading..." : "Refresh"}
             </Button>
@@ -363,7 +459,9 @@ export default function Admin() {
               </div>
             ) : filtered.length === 0 ? (
               <p className="text-center text-muted-foreground py-12" data-testid="text-no-results">
-                {data?.registrations.length === 0 ? "No registrations yet." : "No results match your filters."}
+                {activeTab === "trash" 
+                  ? "Trash is empty." 
+                  : (data?.registrations.length === 0 ? "No registrations yet." : "No results match your filters.")}
               </p>
             ) : (
               <div className="space-y-2">
@@ -372,6 +470,9 @@ export default function Admin() {
                     key={reg.id}
                     reg={reg}
                     cohortName={cohortMap.get(reg.cohortId) || `Cohort ${reg.cohortId}`}
+                    onTrash={activeTab === "submissions" ? handleTrash : undefined}
+                    onRestore={activeTab === "trash" ? handleRestore : undefined}
+                    isTrashed={activeTab === "trash"}
                   />
                 ))}
               </div>
