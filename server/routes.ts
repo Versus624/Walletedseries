@@ -12,9 +12,16 @@ const GOOGLE_SHEET_ID = process.env.GOOGLE_SHEET_ID;
 const ADMIN_EMAILS = (process.env.ADMIN_EMAILS || '').split(',').map(e => e.trim().toLowerCase()).filter(Boolean);
 
 if (!admin.apps.length) {
-  admin.initializeApp({
-    projectId: process.env.VITE_FIREBASE_PROJECT_ID,
-  });
+  try {
+    admin.initializeApp({
+      credential: admin.credential.applicationDefault(),
+      projectId: process.env.VITE_FIREBASE_PROJECT_ID,
+    });
+  } catch {
+    admin.initializeApp({
+      projectId: process.env.VITE_FIREBASE_PROJECT_ID,
+    });
+  }
 }
 
 async function verifyAdmin(req: any, res: any): Promise<boolean> {

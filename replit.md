@@ -12,7 +12,7 @@ Preferred communication style: Simple, everyday language.
 
 ### Frontend
 - **Framework:** React 18 with TypeScript, bundled by Vite
-- **Routing:** Wouter (lightweight client-side router) with three pages: Home (`/`), Apply (`/apply`), Success (`/success`)
+- **Routing:** Wouter (lightweight client-side router) with four pages: Home (`/`), Apply (`/apply`), Success (`/success`), Admin (`/admin`)
 - **State Management:** TanStack React Query for server state (cohort fetching, registration mutations)
 - **Forms:** React Hook Form with Zod resolver for the multi-step vendor signup form (6 steps: Basics, Tech Check, Business, Operations, Market, Vision)
 - **UI Components:** shadcn/ui (new-york style) built on Radix UI primitives, styled with Tailwind CSS
@@ -61,8 +61,15 @@ Preferred communication style: Simple, everyday language.
 - **Backend:** Express 5, Drizzle ORM, drizzle-zod, pg (node-postgres), connect-pg-simple (session store), googleapis, stripe, stripe-replit-sync
 - **Build:** Vite, esbuild, tsx, TypeScript
 
+### Firebase Authentication
+- **Firebase Auth** — Admin login via Google sign-in (Firebase Auth with `signInWithPopup`). Firebase Admin SDK on the backend verifies ID tokens for the `/api/admin/*` endpoints.
+- **Admin Access Control:** `ADMIN_EMAILS` env var restricts dashboard access to specific Google accounts.
+- **Key Files:** `client/src/lib/firebase.ts` (client auth), `client/src/pages/Admin.tsx` (dashboard UI), admin token verification in `server/routes.ts`
+
 ### Environment Variables Required
 - `DATABASE_URL` — PostgreSQL connection string (required)
 - `GOOGLE_SHEET_ID` — Target Google Sheets spreadsheet ID (optional)
+- `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_APP_ID`, `VITE_FIREBASE_PROJECT_ID` — Firebase project credentials
+- `ADMIN_EMAILS` — Comma-separated list of Google emails allowed admin access
 - Stripe credentials — Managed automatically via Replit Stripe connector
 - Replit connector env vars for Google Sheets OAuth (automatic in Replit environment)
