@@ -45,3 +45,8 @@ integrations = ["google-sheet:1.0.0", "stripe:2.0.0"]
 
 [userenv.shared]
 ADMIN_EMAILS = "info@readysetversus.cloud"
+SMTP_HOST = "smtp.gmail.com"
+SMTP_PORT = "587"
+SMTP_USER = "Info@readysetversus.cloud"
+FROM_EMAIL = "Info@readysetversus.cloud"
+FROM_NAME = "Walleted ATL"

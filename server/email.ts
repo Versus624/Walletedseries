@@ -113,7 +113,7 @@ export async function sendRegistrationConfirmation(registration: {
         <p style="color:#a0a0a0;font-size:13px;margin:0 0 16px;">
           Create an account to track your application status and manage your profile.
         </p>
-        <a href="{BASE_URL}/admin" style="display:inline-block;background-color:#FFD700;color:#000;text-decoration:none;font-weight:bold;font-size:14px;padding:12px 32px;border-radius:999px;">
+        <a href="{BASE_URL}/dashboard" style="display:inline-block;background-color:#FFD700;color:#000;text-decoration:none;font-weight:bold;font-size:14px;padding:12px 32px;border-radius:999px;">
           Create Your Account
         </a>
       </div>
