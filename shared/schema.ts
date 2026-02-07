@@ -69,6 +69,8 @@ export const registrations = pgTable("registrations", {
   stripeSessionId: text("stripe_session_id"),
   paymentStatus: text("payment_status").default("unpaid"), // unpaid, paid
   syncedToSheets: boolean("synced_to_sheets").default(false),
+  confirmationSent: boolean("confirmation_sent").default(false),
+  firebaseUid: text("firebase_uid"),
   createdAt: timestamp("created_at").defaultNow(),
   deletedAt: timestamp("deleted_at"),
 });
@@ -86,7 +88,9 @@ export const insertRegistrationSchema = createInsertSchema(registrations).omit({
   status: true, 
   stripeSessionId: true,
   paymentStatus: true,
-  syncedToSheets: true, 
+  syncedToSheets: true,
+  confirmationSent: true,
+  firebaseUid: true,
   createdAt: true,
   deletedAt: true,
 });

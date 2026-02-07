@@ -12,7 +12,7 @@ Preferred communication style: Simple, everyday language.
 
 ### Frontend
 - **Framework:** React 18 with TypeScript, bundled by Vite
-- **Routing:** Wouter (lightweight client-side router) with four pages: Home (`/`), Apply (`/apply`), Success (`/success`), Admin (`/admin`)
+- **Routing:** Wouter (lightweight client-side router) with five pages: Home (`/`), Apply (`/apply`), Success (`/success`), Dashboard (`/dashboard`), Admin (`/admin`)
 - **State Management:** TanStack React Query for server state (cohort fetching, registration mutations)
 - **Forms:** React Hook Form with Zod resolver for the multi-step vendor signup form (6 steps: Basics, Tech Check, Business, Operations, Market, Vision)
 - **UI Components:** shadcn/ui (new-york style) built on Radix UI primitives, styled with Tailwind CSS
@@ -27,6 +27,9 @@ Preferred communication style: Simple, everyday language.
   - `GET /api/cohorts` — list all cohorts
   - `GET /api/cohorts/:id` — get single cohort
   - `POST /api/registrations` — create a vendor registration (validates capacity, increments seats)
+  - `GET /api/user/me` — get current user info (uid, email, isAdmin) (requires Firebase auth)
+  - `GET /api/user/registrations` — get registrations for current user by email (requires Firebase auth)
+  - `POST /api/user/registrations` — create registration from logged-in user dashboard (requires Firebase auth)
 - **Database:** PostgreSQL via `node-postgres` (pg Pool), with Drizzle ORM for queries and schema management
 - **Schema:** Defined in `shared/schema.ts` using Drizzle's `pgTable`. Two tables:
   - `cohorts` — id, name, month, year, startDate, endDate, totalSeats, occupiedSeats, isFull
@@ -64,12 +67,21 @@ Preferred communication style: Simple, everyday language.
 ### Firebase Authentication
 - **Firebase Auth** — Admin login via Google sign-in (Firebase Auth with `signInWithPopup`). Firebase Admin SDK on the backend verifies ID tokens for the `/api/admin/*` endpoints.
 - **Admin Access Control:** `ADMIN_EMAILS` env var restricts dashboard access to specific Google accounts.
-- **Key Files:** `client/src/lib/firebase.ts` (client auth), `client/src/pages/Admin.tsx` (dashboard UI), admin token verification in `server/routes.ts`
+- **User Accounts:** Regular users can sign up via email/password or Google and access their `/dashboard` to view applications and apply to workshops. Admin users see an "Admin Panel" link in their dashboard.
+- **Key Files:** `client/src/lib/firebase.ts` (client auth), `client/src/pages/Admin.tsx` (admin dashboard UI), `client/src/pages/Dashboard.tsx` (user dashboard UI), admin token verification in `server/routes.ts`
+
+### Email Confirmation
+- **Nodemailer** — Sends registration confirmation emails after successful payment verification. Configured via SMTP environment variables. Falls back gracefully if not configured (logs to console instead).
+- **Key Files:** `server/email.ts` (email service), integrated in `/api/payment/verify` route
+- **SMTP Config:** `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `FROM_EMAIL`, `FROM_NAME` environment variables
 
 ### Environment Variables Required
 - `DATABASE_URL` — PostgreSQL connection string (required)
 - `GOOGLE_SHEET_ID` — Target Google Sheets spreadsheet ID (optional)
 - `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_APP_ID`, `VITE_FIREBASE_PROJECT_ID` — Firebase project credentials
 - `ADMIN_EMAILS` — Comma-separated list of Google emails allowed admin access
+- `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` — SMTP credentials for email sending (optional, falls back to console logging)
+- `FROM_EMAIL`, `FROM_NAME` — Sender email and name for confirmation emails (optional, defaults to SMTP_USER)
 - Stripe credentials — Managed automatically via Replit Stripe connector
+- Replit connector env vars for Google Sheets OAuth (automatic in Replit environment)
 - Replit connector env vars for Google Sheets OAuth (automatic in Replit environment)

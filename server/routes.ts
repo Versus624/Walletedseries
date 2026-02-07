@@ -6,6 +6,7 @@ import { z } from "zod";
 import { appendRegistrationToSheet } from "./lib/google-sheets";
 import { getUncachableStripeClient, getStripePublishableKey } from "./stripeClient";
 import admin from "firebase-admin";
+import { sendRegistrationConfirmation } from "./email";
 
 const GOOGLE_SHEET_ID = process.env.GOOGLE_SHEET_ID;
 
@@ -42,6 +43,26 @@ async function verifyAdmin(req: any, res: any): Promise<boolean> {
     res.status(401).json({ message: 'Invalid token' });
     return false;
   }
+}
+
+async function verifyUser(req: any, res: any): Promise<admin.auth.DecodedIdToken | null> {
+  const authHeader = req.headers.authorization;
+  if (!authHeader?.startsWith('Bearer ')) {
+    res.status(401).json({ message: 'Unauthorized' });
+    return null;
+  }
+  try {
+    const token = authHeader.split('Bearer ')[1];
+    const decoded = await admin.auth().verifyIdToken(token);
+    return decoded;
+  } catch {
+    res.status(401).json({ message: 'Invalid token' });
+    return null;
+  }
+}
+
+function isAdminEmail(email: string): boolean {
+  return ADMIN_EMAILS.length > 0 && ADMIN_EMAILS.includes(email.toLowerCase());
 }
 
 export async function registerRoutes(
@@ -158,6 +179,24 @@ export async function registerRoutes(
         await storage.updateRegistrationPayment(registrationId, sessionId, 'paid', 'pending');
         await storage.incrementCohortOccupiedSeats(registration.cohortId);
 
+        const cohortForEmail = await storage.getCohort(registration.cohortId);
+
+        try {
+          const emailSent = await storage.markConfirmationSentIfNeeded(registrationId);
+          if (emailSent) {
+            await sendRegistrationConfirmation({
+              firstName: registration.firstName,
+              lastName: registration.lastName,
+              email: registration.email,
+              businessName: registration.businessName,
+              category: registration.category,
+              cohortName: cohortForEmail?.name || `Cohort #${registration.cohortId}`,
+            });
+          }
+        } catch (e) {
+          console.error("Confirmation email failed:", e);
+        }
+
         if (GOOGLE_SHEET_ID) {
           try {
             const updatedReg = await storage.getRegistration(registrationId);
@@ -210,6 +249,95 @@ export async function registerRoutes(
     if (!reg) return res.status(404).json({ message: 'Registration not found' });
     await storage.restoreRegistration(id);
     res.json({ message: 'Restored from trash' });
+  });
+
+  app.get('/api/user/me', async (req, res) => {
+    const decoded = await verifyUser(req, res);
+    if (!decoded) return;
+    const email = decoded.email || '';
+    res.json({
+      uid: decoded.uid,
+      email,
+      isAdmin: isAdminEmail(email),
+    });
+  });
+
+  app.get('/api/user/registrations', async (req, res) => {
+    const decoded = await verifyUser(req, res);
+    if (!decoded) return;
+    const email = decoded.email;
+    if (!email) {
+      return res.status(400).json({ message: 'No email associated with account' });
+    }
+    const userRegistrations = await storage.getRegistrationsByEmail(email);
+    const allCohorts = await storage.getCohorts();
+    res.json({ registrations: userRegistrations, cohorts: allCohorts });
+  });
+
+  app.post('/api/user/registrations', async (req, res) => {
+    const decoded = await verifyUser(req, res);
+    if (!decoded) return;
+
+    try {
+      const body = { ...req.body };
+      if (decoded.email) {
+        body.email = decoded.email;
+      }
+      const input = api.registrations.create.input.parse(body);
+
+      const cohort = await storage.getCohort(input.cohortId);
+      if (!cohort) {
+        return res.status(404).json({ message: "Cohort not found" });
+      }
+      if (cohort.isFull) {
+        return res.status(409).json({ message: "This cohort is already full." });
+      }
+
+      const registration = await storage.createRegistration(input);
+      await storage.updateRegistrationFirebaseUid(registration.id, decoded.uid);
+      await storage.updateRegistrationPayment(registration.id, '', 'unpaid', 'pending_payment');
+
+      const stripe = await getUncachableStripeClient();
+      const baseUrl = `https://${req.get('host')}`;
+
+      const session = await stripe.checkout.sessions.create({
+        payment_method_types: ['card'],
+        line_items: [{
+          price_data: {
+            currency: 'usd',
+            product_data: {
+              name: 'Walleted ATL Application Fee',
+              description: `Application fee for ${cohort.name} cohort`,
+            },
+            unit_amount: 2500,
+          },
+          quantity: 1,
+        }],
+        mode: 'payment',
+        success_url: `${baseUrl}/success?session_id={CHECKOUT_SESSION_ID}`,
+        cancel_url: `${baseUrl}/dashboard?cancelled=true`,
+        customer_email: input.email,
+        metadata: {
+          registrationId: registration.id.toString(),
+          cohortId: input.cohortId.toString(),
+        },
+      });
+
+      await storage.updateRegistrationPayment(registration.id, session.id, 'unpaid', 'pending_payment');
+
+      res.status(201).json({
+        registration,
+        checkoutUrl: session.url,
+      });
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        return res.status(400).json({
+          message: err.errors[0].message,
+          field: err.errors[0].path.join('.'),
+        });
+      }
+      throw err;
+    }
   });
 
   await seedCohorts();

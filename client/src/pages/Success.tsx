@@ -107,6 +107,12 @@ export default function Success() {
             </ul>
           </div>
 
+          <Link href="/dashboard">
+            <Button className="w-full" data-testid="button-create-account">
+              Create Your Account
+            </Button>
+          </Link>
+
           <Link href="/">
             <Button variant="outline" className="w-full border-white/20" data-testid="button-return-home">
               <ArrowLeft className="mr-2 h-4 w-4" /> Return Home

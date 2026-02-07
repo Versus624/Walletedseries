@@ -7,7 +7,7 @@ import {
   type Registration,
   type InsertRegistration,
 } from "@shared/schema";
-import { eq, sql, isNull, isNotNull } from "drizzle-orm";
+import { eq, sql, isNull, isNotNull, and } from "drizzle-orm";
 
 export interface IStorage {
   getCohorts(): Promise<Cohort[]>;
@@ -16,9 +16,12 @@ export interface IStorage {
   createRegistration(registration: InsertRegistration): Promise<Registration>;
   getRegistration(id: number): Promise<Registration | undefined>;
   getRegistrations(): Promise<Registration[]>;
+  getRegistrationsByEmail(email: string): Promise<Registration[]>;
   getRegistrationByStripeSession(sessionId: string): Promise<Registration | undefined>;
   updateRegistrationPayment(id: number, stripeSessionId: string, paymentStatus: string, status: string): Promise<void>;
   updateRegistrationSyncStatus(id: number, synced: boolean): Promise<void>;
+  markConfirmationSentIfNeeded(id: number): Promise<boolean>;
+  updateRegistrationFirebaseUid(id: number, firebaseUid: string): Promise<void>;
   incrementCohortOccupiedSeats(cohortId: number): Promise<void>;
   softDeleteRegistration(id: number): Promise<void>;
   restoreRegistration(id: number): Promise<void>;
@@ -60,6 +63,12 @@ export class DatabaseStorage implements IStorage {
     return await db.select().from(registrations).where(isNull(registrations.deletedAt)).orderBy(registrations.id);
   }
 
+  async getRegistrationsByEmail(email: string): Promise<Registration[]> {
+    return await db.select().from(registrations)
+      .where(and(eq(registrations.email, email), isNull(registrations.deletedAt)))
+      .orderBy(registrations.id);
+  }
+
   async getRegistrationByStripeSession(sessionId: string): Promise<Registration | undefined> {
     const [registration] = await db.select().from(registrations).where(eq(registrations.stripeSessionId, sessionId));
     return registration;
@@ -75,6 +84,21 @@ export class DatabaseStorage implements IStorage {
     await db.update(registrations)
         .set({ syncedToSheets: synced })
         .where(eq(registrations.id, id));
+  }
+
+  async markConfirmationSentIfNeeded(id: number): Promise<boolean> {
+    const [reg] = await db.select().from(registrations).where(eq(registrations.id, id));
+    if (!reg || reg.confirmationSent) return false;
+    await db.update(registrations)
+      .set({ confirmationSent: true })
+      .where(eq(registrations.id, id));
+    return true;
+  }
+
+  async updateRegistrationFirebaseUid(id: number, firebaseUid: string): Promise<void> {
+    await db.update(registrations)
+      .set({ firebaseUid })
+      .where(eq(registrations.id, id));
   }
 
   async incrementCohortOccupiedSeats(cohortId: number): Promise<void> {

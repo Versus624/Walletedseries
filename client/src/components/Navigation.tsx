@@ -34,7 +34,7 @@ export function Navigation() {
                 Apply Now
               </Button>
             </Link>
-            <Link href="/admin">
+            <Link href="/dashboard">
               <Button variant="ghost" size="sm" data-testid="button-nav-login">
                 {user ? (
                   <>
@@ -80,7 +80,7 @@ export function Navigation() {
               <Link href="/apply">
                 <Button data-testid="button-mobile-apply" className="w-full bg-primary text-black font-bold mt-4">Apply Now</Button>
               </Link>
-              <Link href="/admin">
+              <Link href="/dashboard">
                 <Button variant="ghost" className="w-full mt-2" data-testid="button-mobile-login">
                   {user ? (
                     <>
