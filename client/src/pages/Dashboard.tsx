@@ -175,6 +175,9 @@ function RegistrationCard({ reg, cohortName, getToken, onUpdated }: { reg: Regis
   const StatusIcon = status.icon;
   const isPaid = reg.paymentStatus === "paid";
 
+  const headshotSrc = reg.headshotUrl ? `/objects${reg.headshotUrl.replace(/^\/objects/, '')}` : null;
+  const logoSrc = reg.businessLogoUrl ? `/objects${reg.businessLogoUrl.replace(/^\/objects/, '')}` : null;
+
   return (
     <Card className="bg-card border-white/10" data-testid={`card-user-registration-${reg.id}`}>
       <div
@@ -187,9 +190,25 @@ function RegistrationCard({ reg, cohortName, getToken, onUpdated }: { reg: Regis
       >
         <CardContent className="p-5">
           <div className="flex items-start justify-between gap-4">
+            {headshotSrc && (
+              <img
+                src={headshotSrc}
+                alt="Headshot"
+                className="w-12 h-12 rounded-full object-cover flex-shrink-0 border border-white/10"
+                data-testid={`img-headshot-thumb-${reg.id}`}
+              />
+            )}
             <div className="flex-1 min-w-0 space-y-2">
               <div className="flex flex-wrap items-center gap-2">
                 <h3 className="font-bold text-foreground text-lg" data-testid={`text-reg-business-${reg.id}`}>{reg.businessName}</h3>
+                {logoSrc && (
+                  <img
+                    src={logoSrc}
+                    alt="Logo"
+                    className="w-6 h-6 rounded-md object-contain flex-shrink-0"
+                    data-testid={`img-logo-thumb-${reg.id}`}
+                  />
+                )}
                 <span className="text-xs bg-primary/10 text-primary px-2 py-0.5 rounded-md font-mono" data-testid={`text-reg-cohort-${reg.id}`}>
                   {cohortName}
                 </span>
