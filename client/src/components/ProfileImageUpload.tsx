@@ -1,7 +1,6 @@
 import { useState, useRef } from "react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { Camera, Building2, Loader2, X, Upload } from "lucide-react";
+import { Camera, Building2, Loader2, Upload, Download } from "lucide-react";
 import { useUpload } from "@/hooks/use-upload";
 import type { Registration } from "@shared/schema";
 
@@ -29,7 +28,7 @@ function ImageUploadSlot({
   getToken: () => Promise<string | null>;
 }) {
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const { uploadFile, isUploading, progress } = useUpload({
+  const { uploadFile, isUploading } = useUpload({
     getToken,
     onSuccess: (response) => {
       onUploadComplete(response.objectPath);
@@ -47,11 +46,21 @@ function ImageUploadSlot({
     if (fileInputRef.current) fileInputRef.current.value = "";
   };
 
+  const handleDownload = () => {
+    if (!currentUrl) return;
+    const a = document.createElement("a");
+    a.href = currentUrl;
+    a.download = label.toLowerCase().replace(/\s+/g, "-");
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+  };
+
   return (
     <div className="flex flex-col items-center gap-3">
       <p className="text-xs font-mono text-muted-foreground uppercase tracking-wider">{label}</p>
       <div
-        className="relative w-28 h-28 rounded-md border border-white/10 overflow-hidden bg-muted/30 flex items-center justify-center group"
+        className="relative w-28 h-28 rounded-md border border-white/10 overflow-hidden bg-muted/30 flex items-center justify-center"
         data-testid={`${testIdPrefix}-preview`}
       >
         {currentUrl ? (
@@ -77,16 +86,29 @@ function ImageUploadSlot({
         className="hidden"
         data-testid={`${testIdPrefix}-input`}
       />
-      <Button
-        variant="outline"
-        size="sm"
-        onClick={() => fileInputRef.current?.click()}
-        disabled={isUploading}
-        data-testid={`${testIdPrefix}-button`}
-      >
-        <Upload className="w-3.5 h-3.5 mr-1.5" />
-        {isUploading ? "Uploading..." : currentUrl ? "Replace" : "Upload"}
-      </Button>
+      <div className="flex items-center gap-2">
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => fileInputRef.current?.click()}
+          disabled={isUploading}
+          data-testid={`${testIdPrefix}-upload-button`}
+        >
+          <Upload className="w-3.5 h-3.5 mr-1.5" />
+          {isUploading ? "Uploading..." : currentUrl ? "Replace" : "Upload"}
+        </Button>
+        {currentUrl && (
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handleDownload}
+            data-testid={`${testIdPrefix}-download-button`}
+          >
+            <Download className="w-3.5 h-3.5 mr-1.5" />
+            Download
+          </Button>
+        )}
+      </div>
     </div>
   );
 }
