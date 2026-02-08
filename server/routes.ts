@@ -255,6 +255,14 @@ export async function registerRoutes(
     const decoded = await verifyUser(req, res);
     if (!decoded) return;
     const email = decoded.email || '';
+
+    if (email) {
+      const linked = await storage.linkRegistrationsByEmail(email, decoded.uid);
+      if (linked > 0) {
+        console.log(`Linked ${linked} registration(s) to account ${email}`);
+      }
+    }
+
     res.json({
       uid: decoded.uid,
       email,

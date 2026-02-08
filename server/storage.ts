@@ -22,6 +22,7 @@ export interface IStorage {
   updateRegistrationSyncStatus(id: number, synced: boolean): Promise<void>;
   markConfirmationSentIfNeeded(id: number): Promise<boolean>;
   updateRegistrationFirebaseUid(id: number, firebaseUid: string): Promise<void>;
+  linkRegistrationsByEmail(email: string, firebaseUid: string): Promise<number>;
   incrementCohortOccupiedSeats(cohortId: number): Promise<void>;
   softDeleteRegistration(id: number): Promise<void>;
   restoreRegistration(id: number): Promise<void>;
@@ -99,6 +100,17 @@ export class DatabaseStorage implements IStorage {
     await db.update(registrations)
       .set({ firebaseUid })
       .where(eq(registrations.id, id));
+  }
+
+  async linkRegistrationsByEmail(email: string, firebaseUid: string): Promise<number> {
+    const unlinked = await db.select().from(registrations)
+      .where(and(eq(registrations.email, email), isNull(registrations.firebaseUid)));
+    for (const reg of unlinked) {
+      await db.update(registrations)
+        .set({ firebaseUid })
+        .where(eq(registrations.id, reg.id));
+    }
+    return unlinked.length;
   }
 
   async incrementCohortOccupiedSeats(cohortId: number): Promise<void> {
