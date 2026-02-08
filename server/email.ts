@@ -97,15 +97,15 @@ export async function sendRegistrationConfirmation(registration: {
       <div style="margin-bottom:24px;">
         <div style="display:flex;align-items:flex-start;margin-bottom:8px;">
           <span style="color:#FFD700;font-weight:bold;margin-right:8px;min-width:20px;">1.</span>
-          <span style="color:#a0a0a0;font-size:14px;">Review period (approx. 5-7 business days)</span>
+          <span style="color:#a0a0a0;font-size:14px;"><a href="https://discord.gg/Qpt3xtnj" style="color:#FFD700;text-decoration:underline;">Join the Discord channel</a></span>
         </div>
         <div style="display:flex;align-items:flex-start;margin-bottom:8px;">
           <span style="color:#FFD700;font-weight:bold;margin-right:8px;min-width:20px;">2.</span>
-          <span style="color:#a0a0a0;font-size:14px;">Interview invitation if shortlisted</span>
+          <span style="color:#a0a0a0;font-size:14px;">Create your account</span>
         </div>
         <div style="display:flex;align-items:flex-start;">
           <span style="color:#FFD700;font-weight:bold;margin-right:8px;min-width:20px;">3.</span>
-          <span style="color:#a0a0a0;font-size:14px;">Final cohort selection announcement</span>
+          <span style="color:#a0a0a0;font-size:14px;">Review the Curriculum</span>
         </div>
       </div>
 
