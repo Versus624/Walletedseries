@@ -7,6 +7,12 @@ const SMTP_PASS = process.env.SMTP_PASS;
 const FROM_EMAIL = process.env.FROM_EMAIL || SMTP_USER || "noreply@walletedatl.com";
 const FROM_NAME = process.env.FROM_NAME || "Walleted ATL";
 
+function getBaseUrl() {
+  if (process.env.REPLIT_DEPLOYMENT_URL) return `https://${process.env.REPLIT_DEPLOYMENT_URL}`;
+  if (process.env.REPLIT_DEV_DOMAIN) return `https://${process.env.REPLIT_DEV_DOMAIN}`;
+  return "https://walletedatl.com";
+}
+
 let transporter: nodemailer.Transporter | null = null;
 
 function getTransporter() {
@@ -42,6 +48,7 @@ export async function sendRegistrationConfirmation(registration: {
     return false;
   }
 
+  const baseUrl = getBaseUrl();
   const html = `
 <!DOCTYPE html>
 <html>
@@ -101,7 +108,7 @@ export async function sendRegistrationConfirmation(registration: {
         </div>
         <div style="display:flex;align-items:flex-start;margin-bottom:8px;">
           <span style="color:#FFD700;font-weight:bold;margin-right:8px;min-width:20px;">2.</span>
-          <span style="color:#a0a0a0;font-size:14px;">Create your account</span>
+          <span style="color:#a0a0a0;font-size:14px;"><a href="${baseUrl}/dashboard" style="color:#FFD700;text-decoration:underline;">Create your account</a></span>
         </div>
         <div style="display:flex;align-items:flex-start;">
           <span style="color:#FFD700;font-weight:bold;margin-right:8px;min-width:20px;">3.</span>
@@ -113,7 +120,7 @@ export async function sendRegistrationConfirmation(registration: {
         <p style="color:#a0a0a0;font-size:13px;margin:0 0 16px;">
           Create an account to track your application status and manage your profile.
         </p>
-        <a href="{BASE_URL}/dashboard" style="display:inline-block;background-color:#FFD700;color:#000;text-decoration:none;font-weight:bold;font-size:14px;padding:12px 32px;border-radius:999px;">
+        <a href="${baseUrl}/dashboard" style="display:inline-block;background-color:#FFD700;color:#000;text-decoration:none;font-weight:bold;font-size:14px;padding:12px 32px;border-radius:999px;">
           Create Your Account
         </a>
       </div>
