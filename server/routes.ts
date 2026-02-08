@@ -522,6 +522,50 @@ export async function registerRoutes(
   });
 
   // === Admin Submissions ===
+  app.get('/api/admin/accounts', async (req, res) => {
+    if (!await verifyAdmin(req, res)) return;
+    try {
+      const accounts: any[] = [];
+      let nextPageToken: string | undefined;
+      do {
+        const listResult = await admin.auth().listUsers(1000, nextPageToken);
+        for (const userRecord of listResult.users) {
+          accounts.push({
+            uid: userRecord.uid,
+            email: userRecord.email || null,
+            displayName: userRecord.displayName || null,
+            photoURL: userRecord.photoURL || null,
+            provider: userRecord.providerData?.[0]?.providerId || 'unknown',
+            createdAt: userRecord.metadata.creationTime || null,
+            lastSignIn: userRecord.metadata.lastSignInTime || null,
+            disabled: userRecord.disabled,
+          });
+        }
+        nextPageToken = listResult.pageToken;
+      } while (nextPageToken);
+
+      const allRegistrations = await storage.getRegistrations();
+      const registrationsByEmail = new Map<string, any[]>();
+      for (const reg of allRegistrations) {
+        const email = reg.email?.toLowerCase();
+        if (email) {
+          if (!registrationsByEmail.has(email)) registrationsByEmail.set(email, []);
+          registrationsByEmail.get(email)!.push(reg);
+        }
+      }
+
+      const enriched = accounts.map(acc => ({
+        ...acc,
+        registrations: acc.email ? (registrationsByEmail.get(acc.email.toLowerCase()) || []) : [],
+      }));
+
+      res.json(enriched);
+    } catch (err: any) {
+      console.error('Error listing accounts:', err);
+      res.status(500).json({ message: 'Failed to list accounts' });
+    }
+  });
+
   app.get('/api/admin/submissions/:cohortId', async (req, res) => {
     if (!await verifyAdmin(req, res)) return;
     const cohortId = parseInt(req.params.cohortId);

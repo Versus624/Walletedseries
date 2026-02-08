@@ -3,7 +3,7 @@ import { loginWithGoogle, loginWithEmail, signUpWithEmail, logout, onAuthChange,
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { LogIn, LogOut, Search, Users, DollarSign, Clock, CheckCircle2, XCircle, ChevronDown, ChevronUp, Trash2, RotateCcw, Home, Mail, Download, BookOpen, Eye, ShieldCheck, Camera, Building2 } from "lucide-react";
+import { LogIn, LogOut, Search, Users, DollarSign, Clock, CheckCircle2, XCircle, ChevronDown, ChevronUp, Trash2, RotateCcw, Home, Mail, Download, BookOpen, Eye, ShieldCheck, Camera, Building2, UserCheck, UserX, Loader2 } from "lucide-react";
 import { Link } from "wouter";
 import type { Registration, Cohort } from "@shared/schema";
 import AdminCurriculum from "@/components/AdminCurriculum";
@@ -13,6 +13,18 @@ import { cn } from "@/lib/utils";
 type AdminData = {
   registrations: Registration[];
   cohorts: Cohort[];
+};
+
+type FirebaseAccount = {
+  uid: string;
+  email: string | null;
+  displayName: string | null;
+  photoURL: string | null;
+  provider: string;
+  createdAt: string | null;
+  lastSignIn: string | null;
+  disabled: boolean;
+  registrations: Registration[];
 };
 
 const CSV_COLUMNS = [
@@ -438,8 +450,11 @@ export default function Admin() {
   const [search, setSearch] = useState("");
   const [filterCohort, setFilterCohort] = useState<string>("all");
   const [filterStatus, setFilterStatus] = useState<string>("all");
-  const [activeTab, setActiveTab] = useState<"submissions" | "trash" | "curriculum">("submissions");
+  const [activeTab, setActiveTab] = useState<"submissions" | "trash" | "curriculum" | "accounts">("submissions");
   const [viewMode, setViewMode] = useState<"admin" | "cohortee">("admin");
+  const [accounts, setAccounts] = useState<FirebaseAccount[]>([]);
+  const [accountsLoading, setAccountsLoading] = useState(false);
+  const [accountSearch, setAccountSearch] = useState("");
 
   useEffect(() => {
     const unsub = onAuthChange((u) => {
@@ -481,6 +496,28 @@ export default function Admin() {
       setLoading(false);
     }
   };
+
+  const fetchAccounts = async () => {
+    setAccountsLoading(true);
+    try {
+      const token = await getToken();
+      const res = await fetch("/api/admin/accounts", {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!res.ok) throw new Error("Failed to load accounts");
+      setAccounts(await res.json());
+    } catch (err: any) {
+      setError(err.message);
+    } finally {
+      setAccountsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (activeTab === "accounts" && accounts.length === 0 && user) {
+      fetchAccounts();
+    }
+  }, [activeTab, user]);
 
   const handleTrash = async (id: number) => {
     try {
@@ -670,6 +707,15 @@ export default function Admin() {
                 Curriculum
               </Button>
               <Button
+                variant={activeTab === "accounts" ? "default" : "ghost"}
+                size="sm"
+                onClick={() => setActiveTab("accounts")}
+                data-testid="button-tab-accounts"
+              >
+                <Users className="w-4 h-4 mr-1" />
+                Accounts
+              </Button>
+              <Button
                 variant={activeTab === "trash" ? "default" : "ghost"}
                 size="sm"
                 onClick={() => setActiveTab("trash")}
@@ -701,6 +747,15 @@ export default function Admin() {
           <CardContent className="space-y-4">
             {activeTab === "curriculum" ? (
               <AdminCurriculum cohorts={data?.cohorts || []} getToken={getToken} />
+            ) : activeTab === "accounts" ? (
+              <AccountsTab
+                accounts={accounts}
+                loading={accountsLoading}
+                search={accountSearch}
+                onSearchChange={setAccountSearch}
+                onRefresh={fetchAccounts}
+                cohortMap={cohortMap}
+              />
             ) : (
             <>
             <div className="flex flex-wrap gap-3">
@@ -812,6 +867,245 @@ export default function Admin() {
         </>
         )}
       </main>
+    </div>
+  );
+}
+
+function AccountsTab({
+  accounts,
+  loading,
+  search,
+  onSearchChange,
+  onRefresh,
+  cohortMap,
+}: {
+  accounts: FirebaseAccount[];
+  loading: boolean;
+  search: string;
+  onSearchChange: (val: string) => void;
+  onRefresh: () => void;
+  cohortMap: Map<number, string>;
+}) {
+  const [expandedUid, setExpandedUid] = useState<string | null>(null);
+
+  const filtered = accounts.filter(acc => {
+    if (!search) return true;
+    const q = search.toLowerCase();
+    return (
+      acc.email?.toLowerCase().includes(q) ||
+      acc.displayName?.toLowerCase().includes(q) ||
+      acc.uid.toLowerCase().includes(q)
+    );
+  });
+
+  const withRegs = filtered.filter(a => a.registrations.length > 0);
+  const withoutRegs = filtered.filter(a => a.registrations.length === 0);
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap gap-3">
+        <div className="relative flex-1 min-w-[200px]">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+          <Input
+            placeholder="Search by email, name, or UID..."
+            value={search}
+            onChange={(e) => onSearchChange(e.target.value)}
+            className="pl-9 bg-white/5 border-white/10"
+            data-testid="input-accounts-search"
+          />
+        </div>
+        <Button variant="outline" size="sm" onClick={onRefresh} disabled={loading} data-testid="button-refresh-accounts">
+          {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : "Refresh"}
+        </Button>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-4 text-sm text-muted-foreground">
+        <span>{accounts.length} total accounts</span>
+        <span>{accounts.filter(a => a.registrations.length > 0).length} with registrations</span>
+        <span>{accounts.filter(a => a.registrations.length === 0).length} without registrations</span>
+      </div>
+
+      {loading ? (
+        <div className="flex justify-center py-12">
+          <Loader2 className="w-8 h-8 animate-spin text-primary" />
+        </div>
+      ) : filtered.length === 0 ? (
+        <p className="text-center text-muted-foreground py-12" data-testid="text-no-accounts">
+          {accounts.length === 0 ? "No accounts found." : "No accounts match your search."}
+        </p>
+      ) : (
+        <div className="space-y-6">
+          {withRegs.length > 0 && (
+            <div>
+              <div className="flex items-center gap-2 mb-3 pb-2 border-b border-white/10">
+                <UserCheck className="w-4 h-4 text-green-400" />
+                <h3 className="text-sm font-bold text-foreground">Accounts with Registrations ({withRegs.length})</h3>
+              </div>
+              <div className="space-y-2">
+                {withRegs.map(acc => (
+                  <AccountRow
+                    key={acc.uid}
+                    account={acc}
+                    cohortMap={cohortMap}
+                    expanded={expandedUid === acc.uid}
+                    onToggle={() => setExpandedUid(expandedUid === acc.uid ? null : acc.uid)}
+                  />
+                ))}
+              </div>
+            </div>
+          )}
+          {withoutRegs.length > 0 && (
+            <div>
+              <div className="flex items-center gap-2 mb-3 pb-2 border-b border-white/10">
+                <UserX className="w-4 h-4 text-muted-foreground" />
+                <h3 className="text-sm font-bold text-foreground">Accounts without Registrations ({withoutRegs.length})</h3>
+              </div>
+              <div className="space-y-2">
+                {withoutRegs.map(acc => (
+                  <AccountRow
+                    key={acc.uid}
+                    account={acc}
+                    cohortMap={cohortMap}
+                    expanded={expandedUid === acc.uid}
+                    onToggle={() => setExpandedUid(expandedUid === acc.uid ? null : acc.uid)}
+                  />
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function AccountRow({
+  account,
+  cohortMap,
+  expanded,
+  onToggle,
+}: {
+  account: FirebaseAccount;
+  cohortMap: Map<number, string>;
+  expanded: boolean;
+  onToggle: () => void;
+}) {
+  const hasRegs = account.registrations.length > 0;
+  const paidRegs = account.registrations.filter(r => r.paymentStatus === "paid");
+  const providerLabel = account.provider === "google.com" ? "Google" : account.provider === "password" ? "Email/Password" : account.provider;
+
+  return (
+    <div
+      className="rounded-md border border-white/10 bg-white/[0.02] overflow-visible"
+      data-testid={`account-row-${account.uid}`}
+    >
+      <div
+        role="button"
+        tabIndex={0}
+        onClick={onToggle}
+        onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') onToggle(); }}
+        className="w-full text-left cursor-pointer hover-elevate px-4 py-3"
+      >
+        <div className="flex items-center justify-between gap-4">
+          <div className="flex items-center gap-3 flex-1 min-w-0">
+            {account.photoURL ? (
+              <img src={account.photoURL} alt="" className="w-8 h-8 rounded-full flex-shrink-0" />
+            ) : (
+              <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
+                <Users className="w-4 h-4 text-primary" />
+              </div>
+            )}
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-sm font-medium text-foreground truncate">
+                  {account.displayName || account.email || "No email"}
+                </span>
+                <span className="text-xs bg-white/5 text-muted-foreground px-1.5 py-0.5 rounded font-mono">
+                  {providerLabel}
+                </span>
+                {hasRegs && (
+                  <span className="text-xs bg-green-500/10 text-green-400 px-1.5 py-0.5 rounded font-mono">
+                    {account.registrations.length} reg{account.registrations.length !== 1 ? "s" : ""}
+                  </span>
+                )}
+                {paidRegs.length > 0 && (
+                  <span className="text-xs bg-primary/10 text-primary px-1.5 py-0.5 rounded font-mono">
+                    {paidRegs.length} paid
+                  </span>
+                )}
+              </div>
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-muted-foreground mt-0.5">
+                {account.displayName && account.email && (
+                  <span>{account.email}</span>
+                )}
+                {account.createdAt && (
+                  <span>Joined {new Date(account.createdAt).toLocaleDateString()}</span>
+                )}
+                {account.lastSignIn && (
+                  <span>Last login {new Date(account.lastSignIn).toLocaleDateString()}</span>
+                )}
+              </div>
+            </div>
+          </div>
+          <div className="flex-shrink-0">
+            {expanded ? <ChevronUp className="w-4 h-4 text-muted-foreground" /> : <ChevronDown className="w-4 h-4 text-muted-foreground" />}
+          </div>
+        </div>
+      </div>
+
+      {expanded && (
+        <div className="px-4 pb-4 border-t border-white/5 pt-3 space-y-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+            <div>
+              <span className="text-muted-foreground">UID:</span>{" "}
+              <span className="text-foreground font-mono text-xs break-all">{account.uid}</span>
+            </div>
+            <div>
+              <span className="text-muted-foreground">Provider:</span>{" "}
+              <span className="text-foreground">{providerLabel}</span>
+            </div>
+            <div>
+              <span className="text-muted-foreground">Created:</span>{" "}
+              <span className="text-foreground">{account.createdAt ? new Date(account.createdAt).toLocaleString() : "—"}</span>
+            </div>
+            <div>
+              <span className="text-muted-foreground">Last Sign In:</span>{" "}
+              <span className="text-foreground">{account.lastSignIn ? new Date(account.lastSignIn).toLocaleString() : "—"}</span>
+            </div>
+          </div>
+
+          {hasRegs ? (
+            <div>
+              <h4 className="text-xs font-mono text-primary/70 uppercase tracking-wider mb-2">Registrations</h4>
+              <div className="space-y-2">
+                {account.registrations.map(reg => (
+                  <div key={reg.id} className="rounded-md bg-white/[0.03] border border-white/5 p-3">
+                    <div className="flex flex-wrap items-center gap-2 text-sm">
+                      <span className="font-medium text-foreground">{reg.businessName}</span>
+                      <span className="text-xs bg-white/5 text-muted-foreground px-1.5 py-0.5 rounded font-mono">
+                        {cohortMap.get(reg.cohortId) || `Cohort #${reg.cohortId}`}
+                      </span>
+                      <span className={cn(
+                        "text-xs px-1.5 py-0.5 rounded font-mono",
+                        reg.paymentStatus === "paid" ? "bg-green-500/10 text-green-400" : "bg-yellow-500/10 text-yellow-400"
+                      )}>
+                        {reg.paymentStatus === "paid" ? "Paid" : "Pending"}
+                      </span>
+                    </div>
+                    <div className="flex flex-wrap gap-x-3 text-xs text-muted-foreground mt-1">
+                      <span>{reg.firstName} {reg.lastName}</span>
+                      <span>{reg.email}</span>
+                      {reg.createdAt && <span>Applied {new Date(reg.createdAt).toLocaleDateString()}</span>}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          ) : (
+            <p className="text-sm text-muted-foreground">This account has not submitted any registrations yet.</p>
+          )}
+        </div>
+      )}
     </div>
   );
 }
