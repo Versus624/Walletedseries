@@ -3,10 +3,11 @@ import { loginWithGoogle, loginWithEmail, signUpWithEmail, logout, onAuthChange,
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { LogIn, LogOut, Search, Users, DollarSign, Clock, CheckCircle2, XCircle, ChevronDown, ChevronUp, Trash2, RotateCcw, Home, Mail, Download, BookOpen } from "lucide-react";
+import { LogIn, LogOut, Search, Users, DollarSign, Clock, CheckCircle2, XCircle, ChevronDown, ChevronUp, Trash2, RotateCcw, Home, Mail, Download, BookOpen, Eye, ShieldCheck } from "lucide-react";
 import { Link } from "wouter";
 import type { Registration, Cohort } from "@shared/schema";
 import AdminCurriculum from "@/components/AdminCurriculum";
+import CohorteeView from "@/components/CohorteeView";
 import { cn } from "@/lib/utils";
 
 type AdminData = {
@@ -380,6 +381,7 @@ export default function Admin() {
   const [filterCohort, setFilterCohort] = useState<string>("all");
   const [filterStatus, setFilterStatus] = useState<string>("all");
   const [activeTab, setActiveTab] = useState<"submissions" | "trash" | "curriculum">("submissions");
+  const [viewMode, setViewMode] = useState<"admin" | "cohortee">("admin");
 
   useEffect(() => {
     const unsub = onAuthChange((u) => {
@@ -496,6 +498,24 @@ export default function Admin() {
             <span className="text-xs bg-primary/10 text-primary px-2 py-0.5 rounded-md font-mono">ADMIN</span>
           </div>
           <div className="flex items-center gap-3">
+            <Button
+              variant={viewMode === "cohortee" ? "default" : "outline"}
+              size="sm"
+              onClick={() => setViewMode(viewMode === "admin" ? "cohortee" : "admin")}
+              data-testid="button-toggle-view-mode"
+            >
+              {viewMode === "cohortee" ? (
+                <>
+                  <ShieldCheck className="w-4 h-4 mr-1.5" />
+                  Back to Admin
+                </>
+              ) : (
+                <>
+                  <Eye className="w-4 h-4 mr-1.5" />
+                  View as Cohortee
+                </>
+              )}
+            </Button>
             <Link href="/">
               <Button variant="ghost" size="sm" data-testid="button-admin-home">
                 <Home className="w-4 h-4 mr-1.5" />
@@ -511,6 +531,10 @@ export default function Admin() {
       </nav>
 
       <main className="max-w-7xl mx-auto px-4 py-6 space-y-6">
+        {viewMode === "cohortee" ? (
+          <CohorteeView user={user} getToken={getToken} />
+        ) : (
+        <>
         {error && (
           <Card className="bg-destructive/10 border-destructive/30">
             <CardContent className="p-4 flex items-center gap-2 text-destructive">
@@ -727,6 +751,8 @@ export default function Admin() {
             )}
           </CardContent>
         </Card>
+        </>
+        )}
       </main>
     </div>
   );
