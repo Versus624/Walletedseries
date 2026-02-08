@@ -71,6 +71,8 @@ export const registrations = pgTable("registrations", {
   syncedToSheets: boolean("synced_to_sheets").default(false),
   confirmationSent: boolean("confirmation_sent").default(false),
   firebaseUid: text("firebase_uid"),
+  headshotUrl: text("headshot_url"),
+  businessLogoUrl: text("business_logo_url"),
   createdAt: timestamp("created_at").defaultNow(),
   deletedAt: timestamp("deleted_at"),
 });
@@ -116,6 +118,8 @@ export const insertRegistrationSchema = createInsertSchema(registrations).omit({
   syncedToSheets: true,
   confirmationSent: true,
   firebaseUid: true,
+  headshotUrl: true,
+  businessLogoUrl: true,
   createdAt: true,
   deletedAt: true,
 });

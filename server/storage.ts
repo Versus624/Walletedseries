@@ -34,6 +34,8 @@ export interface IStorage {
   restoreRegistration(id: number): Promise<void>;
   getTrashedRegistrations(): Promise<Registration[]>;
 
+  updateRegistrationImages(id: number, headshotUrl: string | null, businessLogoUrl: string | null): Promise<void>;
+
   createSubmission(submission: InsertSubmission): Promise<Submission>;
   getSubmissionById(id: number): Promise<Submission | undefined>;
   getSubmissionsBySection(sectionId: string, cohortId: number): Promise<Submission[]>;
@@ -183,6 +185,15 @@ export class DatabaseStorage implements IStorage {
 
   async getTrashedRegistrations(): Promise<Registration[]> {
     return await db.select().from(registrations).where(isNotNull(registrations.deletedAt)).orderBy(registrations.id);
+  }
+
+  async updateRegistrationImages(id: number, headshotUrl: string | null, businessLogoUrl: string | null): Promise<void> {
+    const updates: Record<string, any> = {};
+    if (headshotUrl !== undefined) updates.headshotUrl = headshotUrl;
+    if (businessLogoUrl !== undefined) updates.businessLogoUrl = businessLogoUrl;
+    if (Object.keys(updates).length > 0) {
+      await db.update(registrations).set(updates).where(eq(registrations.id, id));
+    }
   }
 
   async createSubmission(submission: InsertSubmission): Promise<Submission> {

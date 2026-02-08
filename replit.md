@@ -40,7 +40,7 @@ Preferred communication style: Simple, everyday language.
 - **Database:** PostgreSQL via `node-postgres` (pg Pool), with Drizzle ORM for queries and schema management
 - **Schema:** Defined in `shared/schema.ts` using Drizzle's `pgTable`. Four tables:
   - `cohorts` — id, name, month, year, startDate, endDate, totalSeats, occupiedSeats, isFull
-  - `registrations` — id, cohortId (FK), plus ~20 form fields covering business info, iPhone requirement, business structure, operations, wallet/onboarding details
+  - `registrations` — id, cohortId (FK), plus ~20 form fields covering business info, iPhone requirement, business structure, operations, wallet/onboarding details, headshotUrl, businessLogoUrl
   - `submissions` — id, sectionId, cohortId, registrationId, firebaseUid, email, submissionType (link/text), content, status (submitted/reviewed/approved/needs_revision), timestamps
   - `submission_comments` — id, submissionId, firebaseUid, authorName, authorEmail, isAdmin, content, timestamp
 - **Migrations:** Drizzle Kit with `db:push` command for schema sync
@@ -67,6 +67,11 @@ Preferred communication style: Simple, everyday language.
 - **Stripe** — $25 application fee charged at registration via Stripe Checkout Sessions. Uses `stripe` and `stripe-replit-sync` packages. Stripe credentials managed via Replit connector system.
 - **Payment Flow:** Form submission → Registration saved with `pending_payment` status → Stripe checkout session created → User redirected to Stripe → On success, redirected to `/success?session_id=...` → `/api/payment/verify` confirms payment and updates registration to `paid` status, increments cohort seats, and syncs to Google Sheets.
 - **Key Files:** `server/stripeClient.ts` (Stripe client), `server/webhookHandlers.ts` (webhook processing), `server/seed-stripe.ts` (product seeding script)
+
+### Object Storage (Image Uploads)
+- **Replit Object Storage** — Used for cohortee headshot and business logo uploads. Presigned URL flow: client requests upload URL from `/api/uploads/request-url`, uploads directly to GCS, then saves the object path to the registration via `PATCH /api/user/registrations/:id/images`.
+- **Key Files:** `server/replit_integrations/object_storage/` (server-side), `client/src/components/ProfileImageUpload.tsx` (upload UI), `client/src/hooks/use-upload.ts` (upload hook)
+- **Serving:** Uploaded images served via `GET /objects/*objectPath` route
 
 ### Key NPM Dependencies
 - **Frontend:** React, Wouter, TanStack React Query, React Hook Form, Zod, Framer Motion, Radix UI (full suite), shadcn/ui components, Tailwind CSS, Lucide React icons

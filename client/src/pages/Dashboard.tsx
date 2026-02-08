@@ -7,12 +7,13 @@ import { Input } from "@/components/ui/input";
 import { Navigation } from "@/components/Navigation";
 import {
   LogIn, LogOut, Mail, Home, FileText, Clock, CheckCircle2,
-  DollarSign, AlertCircle, ChevronDown, ChevronUp, Plus, Loader2, BookOpen
+  DollarSign, AlertCircle, ChevronDown, ChevronUp, Plus, Loader2, BookOpen, Camera
 } from "lucide-react";
 import { Link } from "wouter";
 import type { Registration, Cohort } from "@shared/schema";
 import { cn } from "@/lib/utils";
 import UserCurriculum from "@/components/UserCurriculum";
+import ProfileImageUpload from "@/components/ProfileImageUpload";
 
 type UserData = {
   registrations: Registration[];
@@ -159,7 +160,7 @@ function LoginScreen({ onLogin }: { onLogin: () => void }) {
   );
 }
 
-function RegistrationCard({ reg, cohortName }: { reg: Registration; cohortName: string }) {
+function RegistrationCard({ reg, cohortName, getToken, onUpdated }: { reg: Registration; cohortName: string; getToken: () => Promise<string | null>; onUpdated: () => void }) {
   const [expanded, setExpanded] = useState(false);
 
   const statusConfig: Record<string, { label: string; color: string; icon: any }> = {
@@ -219,7 +220,20 @@ function RegistrationCard({ reg, cohortName }: { reg: Registration; cohortName: 
       </div>
 
       {expanded && (
-        <div className="px-5 pb-5 border-t border-white/5 pt-4">
+        <div className="px-5 pb-5 border-t border-white/5 pt-4 space-y-5">
+          {isPaid && (
+            <div>
+              <h4 className="text-xs font-mono text-primary/70 uppercase tracking-wider mb-3 flex items-center gap-1.5">
+                <Camera className="w-3.5 h-3.5" />
+                Your Photos
+              </h4>
+              <ProfileImageUpload
+                registration={reg}
+                getToken={getToken}
+                onUpdated={onUpdated}
+              />
+            </div>
+          )}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <DetailBlock title="Contact Info">
               <Detail label="Name" value={`${reg.firstName} ${reg.lastName}`} />
@@ -485,6 +499,8 @@ export default function Dashboard() {
                 key={reg.id}
                 reg={reg}
                 cohortName={cohortMap.get(reg.cohortId) || `Cohort #${reg.cohortId}`}
+                getToken={getToken}
+                onUpdated={fetchData}
               />
             ))}
           </div>

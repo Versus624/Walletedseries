@@ -349,6 +349,29 @@ export async function registerRoutes(
     }
   });
 
+  app.patch('/api/user/registrations/:id/images', async (req, res) => {
+    const decoded = await verifyUser(req, res);
+    if (!decoded) return;
+    const regId = parseInt(req.params.id);
+    const reg = await storage.getRegistration(regId);
+    if (!reg) return res.status(404).json({ message: 'Registration not found' });
+    if (reg.firebaseUid !== decoded.uid) {
+      return res.status(403).json({ message: 'Not authorized' });
+    }
+    const schema = z.object({
+      headshotUrl: z.string().nullable().optional(),
+      businessLogoUrl: z.string().nullable().optional(),
+    });
+    const input = schema.parse(req.body);
+    await storage.updateRegistrationImages(
+      regId,
+      input.headshotUrl !== undefined ? input.headshotUrl : reg.headshotUrl,
+      input.businessLogoUrl !== undefined ? input.businessLogoUrl : reg.businessLogoUrl,
+    );
+    const updated = await storage.getRegistration(regId);
+    res.json(updated);
+  });
+
   // === Curriculum (public) ===
   app.get('/api/curriculum', (_req, res) => {
     res.json(curriculum);

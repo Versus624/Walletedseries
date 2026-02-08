@@ -278,6 +278,32 @@ function RegistrationRow({ reg, cohortName, cohortMap, onTrash, onRestore, isTra
 
       {expanded && (
         <div className="px-4 pb-4 border-t border-white/5 pt-4 space-y-4">
+          {(reg.headshotUrl || reg.businessLogoUrl) && (
+            <div className="flex flex-wrap items-start gap-6 pb-2">
+              {reg.headshotUrl && (
+                <div className="flex flex-col items-center gap-1">
+                  <span className="text-xs text-muted-foreground">Headshot</span>
+                  <img
+                    src={`/objects${reg.headshotUrl.replace('/objects', '')}`}
+                    alt="Headshot"
+                    className="w-20 h-20 rounded-md object-cover border border-white/10"
+                    data-testid={`img-headshot-${reg.id}`}
+                  />
+                </div>
+              )}
+              {reg.businessLogoUrl && (
+                <div className="flex flex-col items-center gap-1">
+                  <span className="text-xs text-muted-foreground">Business Logo</span>
+                  <img
+                    src={`/objects${reg.businessLogoUrl.replace('/objects', '')}`}
+                    alt="Business Logo"
+                    className="w-20 h-20 rounded-md object-contain border border-white/10 bg-white/5"
+                    data-testid={`img-logo-${reg.id}`}
+                  />
+                </div>
+              )}
+            </div>
+          )}
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             <DetailSection title="Contact Info">
               <DetailRow label="Name" value={`${reg.firstName} ${reg.lastName}`} />
