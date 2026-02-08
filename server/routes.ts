@@ -304,6 +304,15 @@ export async function registerRoutes(
       }
     }
 
+    const provider = decoded.firebase?.sign_in_provider || 'unknown';
+    await storage.upsertUser(
+      decoded.uid,
+      email || null,
+      decoded.name || null,
+      decoded.picture || null,
+      provider
+    );
+
     res.json({
       uid: decoded.uid,
       email,
@@ -525,25 +534,7 @@ export async function registerRoutes(
   app.get('/api/admin/accounts', async (req, res) => {
     if (!await verifyAdmin(req, res)) return;
     try {
-      const accounts: any[] = [];
-      let nextPageToken: string | undefined;
-      do {
-        const listResult = await admin.auth().listUsers(1000, nextPageToken);
-        for (const userRecord of listResult.users) {
-          accounts.push({
-            uid: userRecord.uid,
-            email: userRecord.email || null,
-            displayName: userRecord.displayName || null,
-            photoURL: userRecord.photoURL || null,
-            provider: userRecord.providerData?.[0]?.providerId || 'unknown',
-            createdAt: userRecord.metadata.creationTime || null,
-            lastSignIn: userRecord.metadata.lastSignInTime || null,
-            disabled: userRecord.disabled,
-          });
-        }
-        nextPageToken = listResult.pageToken;
-      } while (nextPageToken);
-
+      const allUsers = await storage.getUsers();
       const allRegistrations = await storage.getRegistrations();
       const registrationsByEmail = new Map<string, any[]>();
       for (const reg of allRegistrations) {
@@ -554,9 +545,16 @@ export async function registerRoutes(
         }
       }
 
-      const enriched = accounts.map(acc => ({
-        ...acc,
-        registrations: acc.email ? (registrationsByEmail.get(acc.email.toLowerCase()) || []) : [],
+      const enriched = allUsers.map(u => ({
+        uid: u.firebaseUid,
+        email: u.email,
+        displayName: u.displayName,
+        photoURL: u.photoURL,
+        provider: u.provider,
+        createdAt: u.createdAt,
+        lastSignIn: u.lastSignIn,
+        disabled: false,
+        registrations: u.email ? (registrationsByEmail.get(u.email.toLowerCase()) || []) : [],
       }));
 
       res.json(enriched);

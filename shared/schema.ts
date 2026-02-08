@@ -77,6 +77,17 @@ export const registrations = pgTable("registrations", {
   deletedAt: timestamp("deleted_at"),
 });
 
+export const users = pgTable("users", {
+  id: serial("id").primaryKey(),
+  firebaseUid: text("firebase_uid").notNull().unique(),
+  email: text("email"),
+  displayName: text("display_name"),
+  photoURL: text("photo_url"),
+  provider: text("provider"),
+  lastSignIn: timestamp("last_sign_in").defaultNow(),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
 export const submissions = pgTable("submissions", {
   id: serial("id").primaryKey(),
   sectionId: text("section_id").notNull(),
@@ -124,6 +135,11 @@ export const insertRegistrationSchema = createInsertSchema(registrations).omit({
   deletedAt: true,
 });
 
+export const insertUserSchema = createInsertSchema(users).omit({
+  id: true,
+  createdAt: true,
+});
+
 export const insertSubmissionSchema = createInsertSchema(submissions).omit({
   id: true,
   status: true,
@@ -149,6 +165,9 @@ export type InsertSubmission = z.infer<typeof insertSubmissionSchema>;
 
 export type SubmissionComment = typeof submissionComments.$inferSelect;
 export type InsertSubmissionComment = z.infer<typeof insertSubmissionCommentSchema>;
+
+export type AppUser = typeof users.$inferSelect;
+export type InsertUser = z.infer<typeof insertUserSchema>;
 
 // Request types
 export type CreateRegistrationRequest = InsertRegistration;

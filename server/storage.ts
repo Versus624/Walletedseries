@@ -4,6 +4,7 @@ import {
   registrations,
   submissions,
   submissionComments,
+  users,
   type Cohort,
   type InsertCohort,
   type Registration,
@@ -12,6 +13,7 @@ import {
   type InsertSubmission,
   type SubmissionComment,
   type InsertSubmissionComment,
+  type AppUser,
 } from "@shared/schema";
 import { eq, sql, isNull, isNotNull, and } from "drizzle-orm";
 
@@ -45,6 +47,9 @@ export interface IStorage {
 
   createComment(comment: InsertSubmissionComment): Promise<SubmissionComment>;
   getCommentsBySubmission(submissionId: number): Promise<SubmissionComment[]>;
+
+  upsertUser(firebaseUid: string, email: string | null, displayName: string | null, photoURL: string | null, provider: string | null): Promise<AppUser>;
+  getUsers(): Promise<AppUser[]>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -239,6 +244,25 @@ export class DatabaseStorage implements IStorage {
     return await db.select().from(submissionComments)
       .where(eq(submissionComments.submissionId, submissionId))
       .orderBy(submissionComments.createdAt);
+  }
+
+  async upsertUser(firebaseUid: string, email: string | null, displayName: string | null, photoURL: string | null, provider: string | null): Promise<AppUser> {
+    const [existing] = await db.select().from(users).where(eq(users.firebaseUid, firebaseUid));
+    if (existing) {
+      const [updated] = await db.update(users)
+        .set({ email, displayName, photoURL, provider, lastSignIn: new Date() })
+        .where(eq(users.firebaseUid, firebaseUid))
+        .returning();
+      return updated;
+    }
+    const [created] = await db.insert(users)
+      .values({ firebaseUid, email, displayName, photoURL, provider, lastSignIn: new Date() })
+      .returning();
+    return created;
+  }
+
+  async getUsers(): Promise<AppUser[]> {
+    return await db.select().from(users).orderBy(users.createdAt);
   }
 }
 
