@@ -3,7 +3,7 @@ import { loginWithGoogle, loginWithEmail, signUpWithEmail, logout, onAuthChange,
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { LogIn, LogOut, Search, Users, DollarSign, Clock, CheckCircle2, XCircle, ChevronDown, ChevronUp, Trash2, RotateCcw, Home, Mail, Download, BookOpen, Eye, ShieldCheck } from "lucide-react";
+import { LogIn, LogOut, Search, Users, DollarSign, Clock, CheckCircle2, XCircle, ChevronDown, ChevronUp, Trash2, RotateCcw, Home, Mail, Download, BookOpen, Eye, ShieldCheck, Camera, Building2 } from "lucide-react";
 import { Link } from "wouter";
 import type { Registration, Cohort } from "@shared/schema";
 import AdminCurriculum from "@/components/AdminCurriculum";
@@ -278,32 +278,64 @@ function RegistrationRow({ reg, cohortName, cohortMap, onTrash, onRestore, isTra
 
       {expanded && (
         <div className="px-4 pb-4 border-t border-white/5 pt-4 space-y-4">
-          {(reg.headshotUrl || reg.businessLogoUrl) && (
-            <div className="flex flex-wrap items-start gap-6 pb-2">
-              {reg.headshotUrl && (
-                <div className="flex flex-col items-center gap-1">
-                  <span className="text-xs text-muted-foreground">Headshot</span>
+          <div className="flex flex-wrap items-start gap-6 pb-2">
+            <div className="flex flex-col items-center gap-2">
+              <span className="text-xs text-muted-foreground font-mono uppercase tracking-wider">Headshot</span>
+              <div className="w-20 h-20 rounded-md border border-white/10 overflow-hidden bg-muted/30 flex items-center justify-center">
+                {reg.headshotUrl ? (
                   <img
                     src={`/objects${reg.headshotUrl.replace('/objects', '')}`}
                     alt="Headshot"
-                    className="w-20 h-20 rounded-md object-cover border border-white/10"
+                    className="w-full h-full object-cover"
                     data-testid={`img-headshot-${reg.id}`}
                   />
-                </div>
+                ) : (
+                  <Camera className="w-8 h-8 text-muted-foreground/40" />
+                )}
+              </div>
+              {reg.headshotUrl && (
+                <a
+                  href={`/objects${reg.headshotUrl.replace('/objects', '')}`}
+                  download="headshot"
+                  className="inline-flex"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  <Button variant="outline" size="sm" data-testid={`button-download-headshot-${reg.id}`}>
+                    <Download className="w-3.5 h-3.5 mr-1.5" />
+                    Download
+                  </Button>
+                </a>
               )}
-              {reg.businessLogoUrl && (
-                <div className="flex flex-col items-center gap-1">
-                  <span className="text-xs text-muted-foreground">Business Logo</span>
+            </div>
+            <div className="flex flex-col items-center gap-2">
+              <span className="text-xs text-muted-foreground font-mono uppercase tracking-wider">Business Logo</span>
+              <div className="w-20 h-20 rounded-md border border-white/10 overflow-hidden bg-muted/30 flex items-center justify-center">
+                {reg.businessLogoUrl ? (
                   <img
                     src={`/objects${reg.businessLogoUrl.replace('/objects', '')}`}
                     alt="Business Logo"
-                    className="w-20 h-20 rounded-md object-contain border border-white/10 bg-white/5"
+                    className="w-full h-full object-contain"
                     data-testid={`img-logo-${reg.id}`}
                   />
-                </div>
+                ) : (
+                  <Building2 className="w-8 h-8 text-muted-foreground/40" />
+                )}
+              </div>
+              {reg.businessLogoUrl && (
+                <a
+                  href={`/objects${reg.businessLogoUrl.replace('/objects', '')}`}
+                  download="business-logo"
+                  className="inline-flex"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  <Button variant="outline" size="sm" data-testid={`button-download-logo-${reg.id}`}>
+                    <Download className="w-3.5 h-3.5 mr-1.5" />
+                    Download
+                  </Button>
+                </a>
               )}
             </div>
-          )}
+          </div>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             <DetailSection title="Contact Info">
               <DetailRow label="Name" value={`${reg.firstName} ${reg.lastName}`} />
