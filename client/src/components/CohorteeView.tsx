@@ -4,8 +4,9 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import {
   FileText, Clock, CheckCircle2, DollarSign, AlertCircle,
-  ChevronDown, ChevronUp, Plus, Loader2, BookOpen, Eye, FlaskConical
+  ChevronDown, ChevronUp, Plus, Loader2, BookOpen, Eye, FlaskConical, Camera
 } from "lucide-react";
+import ProfileImageUpload from "@/components/ProfileImageUpload";
 import { Link } from "wouter";
 import type { Registration, Cohort } from "@shared/schema";
 import { cn } from "@/lib/utils";
@@ -16,7 +17,7 @@ type UserData = {
   cohorts: Cohort[];
 };
 
-function RegistrationCard({ reg, cohortName }: { reg: Registration; cohortName: string }) {
+function RegistrationCard({ reg, cohortName, getToken, onUpdated }: { reg: Registration; cohortName: string; getToken: () => Promise<string | null>; onUpdated: () => void }) {
   const [expanded, setExpanded] = useState(false);
 
   const statusConfig: Record<string, { label: string; color: string; icon: any }> = {
@@ -73,6 +74,20 @@ function RegistrationCard({ reg, cohortName }: { reg: Registration; cohortName: 
           </div>
         </CardContent>
       </div>
+
+      {isPaid && (
+        <div className="px-5 pb-4 border-t border-white/5 pt-4" onClick={(e) => e.stopPropagation()}>
+          <h4 className="text-xs font-mono text-primary/70 uppercase tracking-wider mb-3 flex items-center gap-1.5">
+            <Camera className="w-3.5 h-3.5" />
+            Your Photos
+          </h4>
+          <ProfileImageUpload
+            registration={reg}
+            getToken={getToken}
+            onUpdated={onUpdated}
+          />
+        </div>
+      )}
 
       {expanded && (
         <div className="px-5 pb-5 border-t border-white/5 pt-4">
@@ -329,6 +344,8 @@ export default function CohorteeView({ user, getToken }: { user: User; getToken:
               key={reg.id}
               reg={reg}
               cohortName={cohortMap.get(reg.cohortId) || `Cohort #${reg.cohortId}`}
+              getToken={getToken}
+              onUpdated={fetchData}
             />
           ))}
         </div>
