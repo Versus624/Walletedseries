@@ -2,14 +2,74 @@ import { Navigation } from "@/components/Navigation";
 import { ScheduleCard } from "@/components/ScheduleCard";
 import { useCohorts } from "@/hooks/use-cohorts";
 import { motion, AnimatePresence } from "framer-motion";
-import { ArrowRight, CheckCircle2, ShoppingBag, Smartphone, Users, BookOpen, TrendingUp, ClipboardCheck, Rocket, Phone, Mail, Globe, ChevronDown, DollarSign, BarChart3, Video, MapPin, Award, Star } from "lucide-react";
-import { useState } from "react";
+import { ArrowRight, CheckCircle2, ShoppingBag, Smartphone, Users, BookOpen, TrendingUp, ClipboardCheck, Rocket, Phone, Mail, Globe, ChevronDown, DollarSign, BarChart3, Video, MapPin, Award, Star, Heart, Gift, Package, Loader2 } from "lucide-react";
+import { useState, useEffect } from "react";
+import { useToast } from "@/hooks/use-toast";
+import { Button } from "@/components/ui/button";
 import { Link } from "wouter";
 import { cn } from "@/lib/utils";
 import walletedLogo from "@assets/WalleTO_(2)_1770332558735.png";
 
+const DONATION_PRESETS = [10, 25, 50, 100];
+
+const DONATION_USES = [
+  {
+    icon: Award,
+    title: "Grants for Recipients",
+    description: "Funding micro-grants for cohort members who demonstrate exceptional progress and need capital to grow.",
+  },
+  {
+    icon: Gift,
+    title: "Vendor Sponsorship",
+    description: "Sponsoring vendor booth fees and market showcase participation costs so creators can focus on selling.",
+  },
+  {
+    icon: Package,
+    title: "Workshop Materials",
+    description: "Covering day-to-day supplies, printed resources, equipment, and tools used across all workshop sessions.",
+  },
+];
+
 export default function Home() {
   const { data: cohorts, isLoading } = useCohorts();
+  const { toast } = useToast();
+  const [donationAmount, setDonationAmount] = useState<number | "">("");
+  const [customAmount, setCustomAmount] = useState("");
+  const [donating, setDonating] = useState(false);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("donated") === "true") {
+      toast({ title: "Thank you!", description: "Your donation was received. We appreciate your support." });
+      window.history.replaceState({}, "", "/");
+    } else if (params.get("donated") === "cancelled") {
+      window.history.replaceState({}, "", "/");
+    }
+  }, []);
+
+  const handleDonate = async () => {
+    const finalAmount = donationAmount || Number(customAmount);
+    if (!finalAmount || finalAmount < 1) {
+      toast({ title: "Please select or enter a donation amount", variant: "destructive" });
+      return;
+    }
+    setDonating(true);
+    try {
+      const res = await fetch("/api/donate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ amount: finalAmount }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.message);
+      if (data.checkoutUrl) {
+        window.location.href = data.checkoutUrl;
+      }
+    } catch (err: any) {
+      toast({ title: "Something went wrong", description: err.message, variant: "destructive" });
+      setDonating(false);
+    }
+  };
 
   return (
     <div className="min-h-screen bg-background">
@@ -351,6 +411,111 @@ export default function Home() {
               </div>
             </div>
           </div>
+        </div>
+      </section>
+
+      {/* Donate Section */}
+      <section id="donate" className="py-24 relative bg-card/20 border-t border-white/5">
+        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[500px] h-[500px] bg-primary/5 rounded-full blur-[150px] pointer-events-none" />
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            className="text-center mb-12"
+          >
+            <div className="inline-flex items-center gap-2 bg-primary/10 text-primary px-4 py-1.5 rounded-md text-sm font-mono mb-6">
+              <Heart className="w-4 h-4" />
+              Support the Movement
+            </div>
+            <h2 className="text-4xl md:text-5xl font-display text-white mb-4" data-testid="text-donate-title">
+              Help Us Build More
+            </h2>
+            <p className="text-muted-foreground max-w-2xl mx-auto text-lg leading-relaxed">
+              Your contribution directly supports Atlanta's creators and micro merchants. Every dollar goes toward building the systems and resources that help the people who move culture actually scale it.
+            </p>
+          </motion.div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-12">
+            {DONATION_USES.map((use, i) => (
+              <motion.div
+                key={use.title}
+                initial={{ opacity: 0, y: 20 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+                transition={{ delay: i * 0.1 }}
+                className="bg-card border border-white/10 rounded-xl p-6 text-center"
+              >
+                <div className="w-14 h-14 mx-auto bg-primary/10 rounded-xl flex items-center justify-center mb-4">
+                  <use.icon className="w-7 h-7 text-primary" />
+                </div>
+                <h3 className="text-lg font-bold text-white mb-2">{use.title}</h3>
+                <p className="text-sm text-muted-foreground leading-relaxed">{use.description}</p>
+              </motion.div>
+            ))}
+          </div>
+
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            className="max-w-lg mx-auto"
+          >
+            <div className="bg-card border border-white/10 rounded-xl p-6 space-y-5">
+              <h3 className="text-lg font-bold text-white text-center">Choose an Amount</h3>
+              <div className="grid grid-cols-4 gap-2">
+                {DONATION_PRESETS.map((preset) => (
+                  <button
+                    key={preset}
+                    onClick={() => { setDonationAmount(preset); setCustomAmount(""); }}
+                    className={cn(
+                      "py-3 rounded-md font-bold text-sm transition-colors border",
+                      donationAmount === preset
+                        ? "bg-primary text-black border-primary"
+                        : "bg-white/5 text-white border-white/10 hover:border-primary/50"
+                    )}
+                    data-testid={`button-donate-${preset}`}
+                  >
+                    ${preset}
+                  </button>
+                ))}
+              </div>
+              <div className="relative">
+                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground font-bold">$</span>
+                <input
+                  type="number"
+                  min="1"
+                  step="1"
+                  placeholder="Custom amount"
+                  value={customAmount}
+                  onChange={(e) => { setCustomAmount(e.target.value); setDonationAmount(""); }}
+                  className="w-full bg-white/5 border border-white/10 rounded-md py-3 pl-8 pr-4 text-white placeholder:text-muted-foreground/60 focus:outline-none focus:border-primary/50 text-sm"
+                  data-testid="input-donate-custom"
+                />
+              </div>
+              <Button
+                onClick={handleDonate}
+                disabled={donating}
+                className="w-full py-6 text-base font-bold"
+                data-testid="button-donate-submit"
+              >
+                {donating ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin mr-2" />
+                    Processing...
+                  </>
+                ) : (
+                  <>
+                    <Heart className="w-4 h-4 mr-2" />
+                    Donate {donationAmount ? `$${donationAmount}` : customAmount ? `$${customAmount}` : ""}
+                  </>
+                )}
+              </Button>
+              <p className="text-xs text-muted-foreground text-center">
+                Secure payment processed by Stripe. All contributions go directly to Walleted ATL programs.
+              </p>
+            </div>
+          </motion.div>
         </div>
       </section>
 

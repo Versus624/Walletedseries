@@ -152,6 +152,46 @@ export async function registerRoutes(
     }
   });
 
+  app.post('/api/donate', async (req, res) => {
+    try {
+      const { amount, email } = req.body;
+      const donationAmount = Math.round(Number(amount) * 100);
+      if (!donationAmount || donationAmount < 100) {
+        return res.status(400).json({ message: 'Minimum donation is $1.00' });
+      }
+
+      const stripe = await getUncachableStripeClient();
+      const baseUrl = `https://${req.get('host')}`;
+
+      const session = await stripe.checkout.sessions.create({
+        payment_method_types: ['card'],
+        line_items: [{
+          price_data: {
+            currency: 'usd',
+            product_data: {
+              name: 'Walleted ATL Donation',
+              description: 'Supporting workshops, vendor grants, sponsorships & materials',
+            },
+            unit_amount: donationAmount,
+          },
+          quantity: 1,
+        }],
+        mode: 'payment',
+        success_url: `${baseUrl}/?donated=true`,
+        cancel_url: `${baseUrl}/?donated=cancelled`,
+        ...(email ? { customer_email: email } : {}),
+        metadata: {
+          type: 'donation',
+        },
+      });
+
+      res.json({ checkoutUrl: session.url });
+    } catch (err: any) {
+      console.error('Donation checkout error:', err);
+      res.status(500).json({ message: 'Failed to create donation checkout' });
+    }
+  });
+
   app.get('/api/payment/verify', async (req, res) => {
     try {
       const sessionId = req.query.session_id as string;
