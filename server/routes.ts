@@ -475,6 +475,64 @@ export async function registerRoutes(
     res.json({ message: 'Status updated' });
   });
 
+  app.post('/api/admin/test-registration', async (req, res) => {
+    const decoded = await verifyUser(req, res);
+    if (!decoded) return;
+    if (!isAdminEmail(decoded.email || '')) {
+      return res.status(403).json({ message: 'Admin only' });
+    }
+
+    try {
+      const cohorts = await storage.getCohorts();
+      const cohort = cohorts[0];
+      if (!cohort) {
+        return res.status(400).json({ message: 'No cohorts available' });
+      }
+
+      const email = decoded.email || 'admin@test.com';
+      const reg = await storage.createRegistration({
+        cohortId: cohort.id,
+        businessName: "Test Vendor Co.",
+        firstName: "Test",
+        lastName: "Cohortee",
+        email,
+        phone: "(404) 555-0199",
+        location: "Atlanta, GA",
+        website: "https://testvendor.example.com",
+        category: "retail",
+        hasIphone: true,
+        iphoneModel: "iPhone 15 Pro",
+        comfortableWithPayments: "Yes",
+        hasLlc: "Yes",
+        llcState: "Georgia",
+        hasEin: "Yes",
+        operatingTime: "1-2 years",
+        acceptsDigitalPayments: "Yes",
+        paymentMethods: "Apple Pay, Cash App, Venmo",
+        hasBankAccount: true,
+        willingKyc: true,
+        marketAvailability: "Weekends",
+        productsToSell: "Handmade jewelry and accessories",
+        priceRange: "$15-$75",
+        hasSoldBefore: true,
+        goals: "Learn professional payment systems and grow my customer base",
+        successVision: "Operating a fully digital storefront with in-person pop-ups",
+        willingToAttend: true,
+        communicationPref: "Email",
+        consentUpdates: true,
+        accommodations: "None",
+      });
+
+      await storage.updateRegistrationPayment(reg.id, 'test_session_admin', 'paid', 'paid');
+      await storage.updateRegistrationFirebaseUid(reg.id, decoded.uid);
+
+      res.status(201).json({ message: 'Test registration created', registrationId: reg.id });
+    } catch (err: any) {
+      console.error('Error creating test registration:', err);
+      res.status(500).json({ message: 'Failed to create test registration' });
+    }
+  });
+
   await seedCohorts();
 
   return httpServer;

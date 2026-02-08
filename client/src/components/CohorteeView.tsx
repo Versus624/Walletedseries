@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import {
   FileText, Clock, CheckCircle2, DollarSign, AlertCircle,
-  ChevronDown, ChevronUp, Plus, Loader2, BookOpen, Eye
+  ChevronDown, ChevronUp, Plus, Loader2, BookOpen, Eye, FlaskConical
 } from "lucide-react";
 import { Link } from "wouter";
 import type { Registration, Cohort } from "@shared/schema";
@@ -130,6 +130,7 @@ export default function CohorteeView({ user, getToken }: { user: User; getToken:
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [activeTab, setActiveTab] = useState<"applications" | "curriculum">("applications");
+  const [seeding, setSeeding] = useState(false);
 
   useEffect(() => {
     fetchData();
@@ -152,6 +153,27 @@ export default function CohorteeView({ user, getToken }: { user: User; getToken:
     }
   };
 
+  const seedTestRegistration = async () => {
+    setSeeding(true);
+    setError("");
+    try {
+      const token = await getToken();
+      const res = await fetch("/api/admin/test-registration", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!res.ok) {
+        const data = await res.json();
+        throw new Error(data.message || "Failed to create test data");
+      }
+      await fetchData();
+    } catch (err: any) {
+      setError(err.message);
+    } finally {
+      setSeeding(false);
+    }
+  };
+
   const cohortMap = new Map(data?.cohorts.map(c => [c.id, c.name]) || []);
   const activeRegs = (data?.registrations || []).filter(r => !r.deletedAt);
   const paidRegs = activeRegs.filter(r => r.paymentStatus === "paid");
@@ -160,12 +182,24 @@ export default function CohorteeView({ user, getToken }: { user: User; getToken:
   return (
     <div className="space-y-6">
       <Card className="bg-primary/5 border-primary/20">
-        <CardContent className="p-4 flex items-center gap-3">
-          <Eye className="w-5 h-5 text-primary flex-shrink-0" />
-          <div>
-            <p className="text-sm font-medium text-foreground">Cohortee Preview Mode</p>
-            <p className="text-xs text-muted-foreground">You're seeing what <span className="text-foreground font-medium">{user.email}</span> sees on their dashboard. Use the "Back to Admin" button above to return.</p>
+        <CardContent className="p-4 flex items-center justify-between gap-4 flex-wrap">
+          <div className="flex items-center gap-3">
+            <Eye className="w-5 h-5 text-primary flex-shrink-0" />
+            <div>
+              <p className="text-sm font-medium text-foreground">Cohortee Preview Mode</p>
+              <p className="text-xs text-muted-foreground">You're seeing what <span className="text-foreground font-medium">{user.email}</span> sees on their dashboard. Use the "Back to Admin" button above to return.</p>
+            </div>
           </div>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={seedTestRegistration}
+            disabled={seeding}
+            data-testid="button-seed-test-data"
+          >
+            <FlaskConical className="w-4 h-4 mr-1.5" />
+            {seeding ? "Creating..." : "Seed Test Registration"}
+          </Button>
         </CardContent>
       </Card>
 
@@ -268,14 +302,24 @@ export default function CohorteeView({ user, getToken }: { user: User; getToken:
             <FileText className="w-12 h-12 text-muted-foreground mx-auto" />
             <h3 className="text-lg font-bold text-foreground">No Applications Yet</h3>
             <p className="text-sm text-muted-foreground max-w-md mx-auto">
-              You haven't applied to any workshops yet. Start your journey by applying to one of our upcoming cohorts.
+              This is what a cohortee sees before they apply. Use the button below to create a test registration so you can preview the full experience.
             </p>
-            <Link href="/apply">
-              <Button className="mt-2" data-testid="button-preview-empty-apply">
-                <Plus className="w-4 h-4 mr-1.5" />
-                Apply Now
+            <div className="flex flex-wrap items-center justify-center gap-3">
+              <Button
+                onClick={seedTestRegistration}
+                disabled={seeding}
+                data-testid="button-seed-empty-test"
+              >
+                <FlaskConical className="w-4 h-4 mr-1.5" />
+                {seeding ? "Creating..." : "Seed Test Registration"}
               </Button>
-            </Link>
+              <Link href="/apply">
+                <Button variant="outline" data-testid="button-preview-empty-apply">
+                  <Plus className="w-4 h-4 mr-1.5" />
+                  Apply Now
+                </Button>
+              </Link>
+            </div>
           </CardContent>
         </Card>
       ) : (
