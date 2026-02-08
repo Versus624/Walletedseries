@@ -321,6 +321,7 @@ export default function Home() {
               <h2 className="text-4xl font-display text-white mb-8" data-testid="text-requirements-title">Requirements</h2>
               <div className="space-y-6">
                 <Requirement text="Must have an iPhone (Guala is currently available only on iPhone)" isCritical />
+                <Requirement text="Must bring a laptop or computer to all workshop sessions" isCritical />
                 <Requirement text="Business entity (LLC or in progress)" />
                 <Requirement text="Commitment to attend all workshop sessions" />
                 <Requirement text="Willingness to participate in the end-of-month market showcase" />

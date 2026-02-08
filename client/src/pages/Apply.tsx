@@ -259,9 +259,9 @@ export default function Apply() {
                       <div className="bg-primary/10 border border-primary/20 p-6 rounded-xl flex items-start gap-4">
                         <AlertCircle className="text-primary w-6 h-6 shrink-0 mt-1" />
                         <div>
-                          <h4 className="text-primary font-bold mb-2">Device Requirement</h4>
+                          <h4 className="text-primary font-bold mb-2">Device Requirements</h4>
                           <p className="text-sm text-primary/80">
-                            This program requires an iPhone X or newer. We use iOS-exclusive payment and content creation tools throughout the curriculum.
+                            This program requires an iPhone X or newer. We use iOS-exclusive payment and content creation tools throughout the curriculum. You must also bring a laptop or computer to all workshop sessions.
                           </p>
                         </div>
                       </div>
