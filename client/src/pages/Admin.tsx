@@ -3,9 +3,10 @@ import { loginWithGoogle, loginWithEmail, signUpWithEmail, logout, onAuthChange,
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { LogIn, LogOut, Search, Users, DollarSign, Clock, CheckCircle2, XCircle, ChevronDown, ChevronUp, Trash2, RotateCcw, Home, Mail, Download } from "lucide-react";
+import { LogIn, LogOut, Search, Users, DollarSign, Clock, CheckCircle2, XCircle, ChevronDown, ChevronUp, Trash2, RotateCcw, Home, Mail, Download, BookOpen } from "lucide-react";
 import { Link } from "wouter";
 import type { Registration, Cohort } from "@shared/schema";
+import AdminCurriculum from "@/components/AdminCurriculum";
 import { cn } from "@/lib/utils";
 
 type AdminData = {
@@ -378,7 +379,7 @@ export default function Admin() {
   const [search, setSearch] = useState("");
   const [filterCohort, setFilterCohort] = useState<string>("all");
   const [filterStatus, setFilterStatus] = useState<string>("all");
-  const [activeTab, setActiveTab] = useState<"submissions" | "trash">("submissions");
+  const [activeTab, setActiveTab] = useState<"submissions" | "trash" | "curriculum">("submissions");
 
   useEffect(() => {
     const unsub = onAuthChange((u) => {
@@ -392,9 +393,9 @@ export default function Admin() {
     if (user) fetchData();
   }, [user]);
 
-  const getToken = async () => {
+  const getToken = async (): Promise<string> => {
     const token = await getIdToken();
-    return token;
+    return token || '';
   };
 
   const fetchData = async () => {
@@ -578,6 +579,15 @@ export default function Admin() {
                 Submissions
               </Button>
               <Button
+                variant={activeTab === "curriculum" ? "default" : "ghost"}
+                size="sm"
+                onClick={() => setActiveTab("curriculum")}
+                data-testid="button-tab-curriculum"
+              >
+                <BookOpen className="w-4 h-4 mr-1" />
+                Curriculum
+              </Button>
+              <Button
                 variant={activeTab === "trash" ? "default" : "ghost"}
                 size="sm"
                 onClick={() => setActiveTab("trash")}
@@ -607,6 +617,10 @@ export default function Admin() {
             </div>
           </CardHeader>
           <CardContent className="space-y-4">
+            {activeTab === "curriculum" ? (
+              <AdminCurriculum cohorts={data?.cohorts || []} getToken={getToken} />
+            ) : (
+            <>
             <div className="flex flex-wrap gap-3">
               <div className="relative flex-1 min-w-[200px]">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
@@ -708,6 +722,8 @@ export default function Admin() {
                   </div>
                 ))}
               </div>
+            )}
+            </>
             )}
           </CardContent>
         </Card>

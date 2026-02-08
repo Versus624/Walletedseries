@@ -7,11 +7,12 @@ import { Input } from "@/components/ui/input";
 import { Navigation } from "@/components/Navigation";
 import {
   LogIn, LogOut, Mail, Home, FileText, Clock, CheckCircle2,
-  DollarSign, AlertCircle, ChevronDown, ChevronUp, Plus, Loader2
+  DollarSign, AlertCircle, ChevronDown, ChevronUp, Plus, Loader2, BookOpen
 } from "lucide-react";
 import { Link } from "wouter";
 import type { Registration, Cohort } from "@shared/schema";
 import { cn } from "@/lib/utils";
+import UserCurriculum from "@/components/UserCurriculum";
 
 type UserData = {
   registrations: Registration[];
@@ -275,6 +276,7 @@ export default function Dashboard() {
   const [data, setData] = useState<UserData | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [activeTab, setActiveTab] = useState<"applications" | "curriculum">("applications");
   const [, setLocation] = useLocation();
 
   useEffect(() => {
@@ -419,17 +421,44 @@ export default function Dashboard() {
           </Card>
         </div>
 
-        <div className="flex items-center justify-between gap-4">
-          <h2 className="text-lg font-bold text-foreground">My Applications</h2>
-          <Link href="/apply">
-            <Button data-testid="button-dashboard-apply">
-              <Plus className="w-4 h-4 mr-1.5" />
-              New Application
-            </Button>
-          </Link>
+        <div className="flex flex-wrap items-center gap-2 border-b border-white/10 pb-2">
+          <Button
+            variant={activeTab === "applications" ? "default" : "ghost"}
+            size="sm"
+            onClick={() => setActiveTab("applications")}
+            data-testid="button-tab-applications"
+          >
+            <FileText className="w-4 h-4 mr-1" />
+            My Applications
+          </Button>
+          <Button
+            variant={activeTab === "curriculum" ? "default" : "ghost"}
+            size="sm"
+            onClick={() => setActiveTab("curriculum")}
+            data-testid="button-tab-curriculum"
+          >
+            <BookOpen className="w-4 h-4 mr-1" />
+            Curriculum
+          </Button>
+          {activeTab === "applications" && (
+            <div className="ml-auto">
+              <Link href="/apply">
+                <Button data-testid="button-dashboard-apply">
+                  <Plus className="w-4 h-4 mr-1.5" />
+                  New Application
+                </Button>
+              </Link>
+            </div>
+          )}
         </div>
 
-        {loading ? (
+        {activeTab === "curriculum" ? (
+          <UserCurriculum
+            registrations={data?.registrations || []}
+            cohorts={data?.cohorts || []}
+            getToken={getToken}
+          />
+        ) : loading ? (
           <div className="flex items-center justify-center py-12">
             <Loader2 className="w-8 h-8 animate-spin text-primary" />
           </div>

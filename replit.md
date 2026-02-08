@@ -30,10 +30,19 @@ Preferred communication style: Simple, everyday language.
   - `GET /api/user/me` — get current user info (uid, email, isAdmin) (requires Firebase auth)
   - `GET /api/user/registrations` — get registrations for current user by email (requires Firebase auth)
   - `POST /api/user/registrations` — create registration from logged-in user dashboard (requires Firebase auth)
+  - `GET /api/user/submissions` — get all submissions for current user (requires Firebase auth)
+  - `POST /api/user/submissions` — create a submission for a curriculum section (requires Firebase auth, validates registration ownership)
+  - `GET /api/submissions/:submissionId/comments` — get comments for a submission (requires Firebase auth, owner or admin only)
+  - `POST /api/submissions/:submissionId/comments` — add a comment to a submission (requires Firebase auth, owner or admin only)
+  - `GET /api/admin/submissions/:cohortId` — get all submissions for a cohort (admin only)
+  - `PATCH /api/admin/submissions/:id/status` — update submission status (admin only)
+  - `GET /api/curriculum` — get curriculum data (public)
 - **Database:** PostgreSQL via `node-postgres` (pg Pool), with Drizzle ORM for queries and schema management
-- **Schema:** Defined in `shared/schema.ts` using Drizzle's `pgTable`. Two tables:
+- **Schema:** Defined in `shared/schema.ts` using Drizzle's `pgTable`. Four tables:
   - `cohorts` — id, name, month, year, startDate, endDate, totalSeats, occupiedSeats, isFull
   - `registrations` — id, cohortId (FK), plus ~20 form fields covering business info, iPhone requirement, business structure, operations, wallet/onboarding details
+  - `submissions` — id, sectionId, cohortId, registrationId, firebaseUid, email, submissionType (link/text), content, status (submitted/reviewed/approved/needs_revision), timestamps
+  - `submission_comments` — id, submissionId, firebaseUid, authorName, authorEmail, isAdmin, content, timestamp
 - **Migrations:** Drizzle Kit with `db:push` command for schema sync
 - **Storage Layer:** `DatabaseStorage` class in `server/storage.ts` implements `IStorage` interface (repository pattern for testability)
 
@@ -69,6 +78,13 @@ Preferred communication style: Simple, everyday language.
 - **Admin Access Control:** `ADMIN_EMAILS` env var restricts dashboard access to specific Google accounts.
 - **User Accounts:** Regular users can sign up via email/password or Google and access their `/dashboard` to view applications and apply to workshops. Admin users see an "Admin Panel" link in their dashboard.
 - **Key Files:** `client/src/lib/firebase.ts` (client auth), `client/src/pages/Admin.tsx` (admin dashboard UI), `client/src/pages/Dashboard.tsx` (user dashboard UI), admin token verification in `server/routes.ts`
+
+### Curriculum & Submissions System
+- **Curriculum Data:** Static TypeScript data in `shared/curriculum.ts` — 3 weeks, 6 days, with sections marked for submissions and detailed instructions
+- **Admin Curriculum View:** `client/src/components/AdminCurriculum.tsx` — accordion view of weeks/days/sections, submission review, status management, comment threads
+- **User Curriculum View:** `client/src/components/UserCurriculum.tsx` — curriculum browser with submission forms (link/text), submission status tracking, progress counters, comment threads with admin
+- **Dashboard Tabs:** User dashboard has "My Applications" and "Curriculum" tabs; Admin dashboard has "Submissions", "Curriculum", and "Trash" tabs
+- **Authorization:** Comments routes verify submission ownership (user must own the submission or be admin); user submissions derive cohortId from registration to prevent tampering
 
 ### Email Confirmation
 - **Nodemailer** — Sends registration confirmation emails after successful payment verification. Configured via SMTP environment variables. Falls back gracefully if not configured (logs to console instead).

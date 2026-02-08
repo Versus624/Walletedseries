@@ -2,10 +2,16 @@ import { db } from "./db";
 import {
   cohorts,
   registrations,
+  submissions,
+  submissionComments,
   type Cohort,
   type InsertCohort,
   type Registration,
   type InsertRegistration,
+  type Submission,
+  type InsertSubmission,
+  type SubmissionComment,
+  type InsertSubmissionComment,
 } from "@shared/schema";
 import { eq, sql, isNull, isNotNull, and } from "drizzle-orm";
 
@@ -27,6 +33,16 @@ export interface IStorage {
   softDeleteRegistration(id: number): Promise<void>;
   restoreRegistration(id: number): Promise<void>;
   getTrashedRegistrations(): Promise<Registration[]>;
+
+  createSubmission(submission: InsertSubmission): Promise<Submission>;
+  getSubmissionById(id: number): Promise<Submission | undefined>;
+  getSubmissionsBySection(sectionId: string, cohortId: number): Promise<Submission[]>;
+  getSubmissionsByUser(firebaseUid: string): Promise<Submission[]>;
+  getSubmissionsByCohort(cohortId: number): Promise<Submission[]>;
+  updateSubmissionStatus(id: number, status: string): Promise<void>;
+
+  createComment(comment: InsertSubmissionComment): Promise<SubmissionComment>;
+  getCommentsBySubmission(submissionId: number): Promise<SubmissionComment[]>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -167,6 +183,51 @@ export class DatabaseStorage implements IStorage {
 
   async getTrashedRegistrations(): Promise<Registration[]> {
     return await db.select().from(registrations).where(isNotNull(registrations.deletedAt)).orderBy(registrations.id);
+  }
+
+  async createSubmission(submission: InsertSubmission): Promise<Submission> {
+    const [sub] = await db.insert(submissions).values(submission).returning();
+    return sub;
+  }
+
+  async getSubmissionById(id: number): Promise<Submission | undefined> {
+    const [sub] = await db.select().from(submissions).where(eq(submissions.id, id));
+    return sub;
+  }
+
+  async getSubmissionsBySection(sectionId: string, cohortId: number): Promise<Submission[]> {
+    return await db.select().from(submissions)
+      .where(and(eq(submissions.sectionId, sectionId), eq(submissions.cohortId, cohortId)))
+      .orderBy(submissions.createdAt);
+  }
+
+  async getSubmissionsByUser(firebaseUid: string): Promise<Submission[]> {
+    return await db.select().from(submissions)
+      .where(eq(submissions.firebaseUid, firebaseUid))
+      .orderBy(submissions.createdAt);
+  }
+
+  async getSubmissionsByCohort(cohortId: number): Promise<Submission[]> {
+    return await db.select().from(submissions)
+      .where(eq(submissions.cohortId, cohortId))
+      .orderBy(submissions.createdAt);
+  }
+
+  async updateSubmissionStatus(id: number, status: string): Promise<void> {
+    await db.update(submissions)
+      .set({ status, updatedAt: new Date() })
+      .where(eq(submissions.id, id));
+  }
+
+  async createComment(comment: InsertSubmissionComment): Promise<SubmissionComment> {
+    const [c] = await db.insert(submissionComments).values(comment).returning();
+    return c;
+  }
+
+  async getCommentsBySubmission(submissionId: number): Promise<SubmissionComment[]> {
+    return await db.select().from(submissionComments)
+      .where(eq(submissionComments.submissionId, submissionId))
+      .orderBy(submissionComments.createdAt);
   }
 }
 

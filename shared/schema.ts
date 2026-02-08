@@ -75,6 +75,31 @@ export const registrations = pgTable("registrations", {
   deletedAt: timestamp("deleted_at"),
 });
 
+export const submissions = pgTable("submissions", {
+  id: serial("id").primaryKey(),
+  sectionId: text("section_id").notNull(),
+  cohortId: integer("cohort_id").notNull().references(() => cohorts.id),
+  registrationId: integer("registration_id").notNull().references(() => registrations.id),
+  firebaseUid: text("firebase_uid").notNull(),
+  email: text("email").notNull(),
+  submissionType: text("submission_type").notNull(),
+  content: text("content").notNull(),
+  status: text("status").notNull().default("submitted"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const submissionComments = pgTable("submission_comments", {
+  id: serial("id").primaryKey(),
+  submissionId: integer("submission_id").notNull().references(() => submissions.id),
+  firebaseUid: text("firebase_uid").notNull(),
+  authorName: text("author_name").notNull(),
+  authorEmail: text("author_email").notNull(),
+  isAdmin: boolean("is_admin").notNull().default(false),
+  content: text("content").notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
 // === SCHEMAS ===
 
 export const insertCohortSchema = createInsertSchema(cohorts).omit({ 
@@ -95,6 +120,18 @@ export const insertRegistrationSchema = createInsertSchema(registrations).omit({
   deletedAt: true,
 });
 
+export const insertSubmissionSchema = createInsertSchema(submissions).omit({
+  id: true,
+  status: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertSubmissionCommentSchema = createInsertSchema(submissionComments).omit({
+  id: true,
+  createdAt: true,
+});
+
 // === EXPLICIT TYPES ===
 
 export type Cohort = typeof cohorts.$inferSelect;
@@ -102,6 +139,12 @@ export type InsertCohort = z.infer<typeof insertCohortSchema>;
 
 export type Registration = typeof registrations.$inferSelect;
 export type InsertRegistration = z.infer<typeof insertRegistrationSchema>;
+
+export type Submission = typeof submissions.$inferSelect;
+export type InsertSubmission = z.infer<typeof insertSubmissionSchema>;
+
+export type SubmissionComment = typeof submissionComments.$inferSelect;
+export type InsertSubmissionComment = z.infer<typeof insertSubmissionCommentSchema>;
 
 // Request types
 export type CreateRegistrationRequest = InsertRegistration;

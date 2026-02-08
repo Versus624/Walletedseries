@@ -3,6 +3,7 @@ import type { Server } from "http";
 import { storage } from "./storage";
 import { api } from "@shared/routes";
 import { z } from "zod";
+import { curriculum, getSectionById } from "@shared/curriculum";
 import { appendRegistrationToSheet } from "./lib/google-sheets";
 import { getUncachableStripeClient, getStripePublishableKey } from "./stripeClient";
 import admin from "firebase-admin";
@@ -346,6 +347,132 @@ export async function registerRoutes(
       }
       throw err;
     }
+  });
+
+  // === Curriculum (public) ===
+  app.get('/api/curriculum', (_req, res) => {
+    res.json(curriculum);
+  });
+
+  // === User Submissions ===
+  app.get('/api/user/submissions', async (req, res) => {
+    const decoded = await verifyUser(req, res);
+    if (!decoded) return;
+    const subs = await storage.getSubmissionsByUser(decoded.uid);
+    res.json(subs);
+  });
+
+  app.post('/api/user/submissions', async (req, res) => {
+    const decoded = await verifyUser(req, res);
+    if (!decoded) return;
+
+    try {
+      const schema = z.object({
+        sectionId: z.string(),
+        cohortId: z.number(),
+        registrationId: z.number(),
+        submissionType: z.enum(['link', 'text']),
+        content: z.string().min(1),
+      });
+      const input = schema.parse(req.body);
+
+      const section = getSectionById(input.sectionId);
+      if (!section || !section.requiresSubmission) {
+        return res.status(400).json({ message: 'This section does not accept submissions' });
+      }
+
+      const reg = await storage.getRegistration(input.registrationId);
+      if (!reg || reg.firebaseUid !== decoded.uid) {
+        return res.status(403).json({ message: 'Not authorized for this registration' });
+      }
+
+      const submission = await storage.createSubmission({
+        sectionId: input.sectionId,
+        cohortId: reg.cohortId,
+        registrationId: input.registrationId,
+        firebaseUid: decoded.uid,
+        email: decoded.email || reg.email,
+        submissionType: input.submissionType,
+        content: input.content,
+      });
+
+      res.status(201).json(submission);
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        return res.status(400).json({ message: err.errors[0].message });
+      }
+      throw err;
+    }
+  });
+
+  // === Comments (user + admin) ===
+  app.get('/api/submissions/:submissionId/comments', async (req, res) => {
+    const decoded = await verifyUser(req, res);
+    if (!decoded) return;
+    const submissionId = parseInt(req.params.submissionId);
+    const submission = await storage.getSubmissionById(submissionId);
+    if (!submission) {
+      return res.status(404).json({ message: 'Submission not found' });
+    }
+    if (submission.firebaseUid !== decoded.uid && !isAdminEmail(decoded.email || '')) {
+      return res.status(403).json({ message: 'Not authorized to view these comments' });
+    }
+    const comments = await storage.getCommentsBySubmission(submissionId);
+    res.json(comments);
+  });
+
+  app.post('/api/submissions/:submissionId/comments', async (req, res) => {
+    const decoded = await verifyUser(req, res);
+    if (!decoded) return;
+
+    try {
+      const submissionId = parseInt(req.params.submissionId);
+      const submission = await storage.getSubmissionById(submissionId);
+      if (!submission) {
+        return res.status(404).json({ message: 'Submission not found' });
+      }
+      if (submission.firebaseUid !== decoded.uid && !isAdminEmail(decoded.email || '')) {
+        return res.status(403).json({ message: 'Not authorized to comment on this submission' });
+      }
+      const schema = z.object({
+        content: z.string().min(1),
+      });
+      const input = schema.parse(req.body);
+      const email = decoded.email || '';
+
+      const comment = await storage.createComment({
+        submissionId,
+        firebaseUid: decoded.uid,
+        authorName: decoded.name || email.split('@')[0] || 'User',
+        authorEmail: email,
+        isAdmin: isAdminEmail(email),
+        content: input.content,
+      });
+
+      res.status(201).json(comment);
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        return res.status(400).json({ message: err.errors[0].message });
+      }
+      throw err;
+    }
+  });
+
+  // === Admin Submissions ===
+  app.get('/api/admin/submissions/:cohortId', async (req, res) => {
+    if (!await verifyAdmin(req, res)) return;
+    const cohortId = parseInt(req.params.cohortId);
+    const subs = await storage.getSubmissionsByCohort(cohortId);
+    res.json(subs);
+  });
+
+  app.patch('/api/admin/submissions/:id/status', async (req, res) => {
+    if (!await verifyAdmin(req, res)) return;
+    const id = parseInt(req.params.id);
+    const schema = z.object({ status: z.enum(['submitted', 'reviewed', 'approved', 'needs_revision']) });
+    const { status } = schema.parse(req.body);
+    await storage.updateSubmissionStatus(id, status);
+    res.json({ message: 'Status updated' });
   });
 
   await seedCohorts();
